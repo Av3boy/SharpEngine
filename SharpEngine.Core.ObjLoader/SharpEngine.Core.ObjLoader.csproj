@@ -5,12 +5,12 @@
   </PropertyGroup>
 
   <ItemGroup>
-    <PackageReference Include="TestableIO.System.IO.Abstractions" Version="22.2.0" />
-    <PackageReference Include="TestableIO.System.IO.Abstractions.Wrappers" Version="22.2.0" />
+    <PackageReference Include="TestableIO.System.IO.Abstractions" Version="23.1.1" />
+    <PackageReference Include="TestableIO.System.IO.Abstractions.Wrappers" Version="23.1.1" />
   </ItemGroup>
 
   <ItemGroup>
     <ProjectReference Include="..\SharpEngine.Core.Components\SharpEngine.Core.Components.csproj" />
-    <ProjectReference Include="..\..\SharpEngine-Shared\SharpEngine.Shared\SharpEngine.Shared.csproj" />
+    <PackageReference Include="SharpEngine.Shared" Version="1.0.0" />
   </ItemGroup>
 </Project>

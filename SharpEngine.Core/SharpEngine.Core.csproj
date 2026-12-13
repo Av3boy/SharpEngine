@@ -26,20 +26,20 @@
     <PackageReference Include="Silk.NET.OpenGL" Version="2.23.0" />
     <PackageReference Include="Silk.NET.Windowing" Version="2.23.0" />
 
-    <PackageReference Include="NLayer" Version="3.0.0" />
+    <PackageReference Include="NLayer" Version="3.0.1" />
 
-    <PackageReference Include="System.Text.Json" Version="10.0.12" />
-    <PackageReference Include="System.IO.Abstractions" Version="22.2.0" />
+    <PackageReference Include="System.Text.Json" Version="10.0.16" />
+    <PackageReference Include="System.IO.Abstractions" Version="23.1.1" />
   </ItemGroup>
 
   <ItemGroup>
-    <ProjectReference Include="..\..\SharpEngine-Shared\SharpEngine.IO\SharpEngine.IO.csproj" />
-    <ProjectReference Include="..\..\SharpEngine-Shared\SharpEngine.Shared\SharpEngine.Shared.csproj" />
-    <ProjectReference Include="..\..\SharpEngine-Shared\SharpEngine.Telemetry\SharpEngine.Telemetry.csproj" />
+    <PackageReference Include="SharpEngine.IO" Version="1.0.0" />
+    <PackageReference Include="SharpEngine.Shared" Version="1.0.0" />
+    <PackageReference Include="SharpEngine.Telemetry" Version="1.0.0" />
+    <PackageReference Include="SharpEngine.Numerics" Version="1.0.0" />
 
     <ProjectReference Include="..\SharpEngine.Core.Components\SharpEngine.Core.Components.csproj" />
     <ProjectReference Include="..\SharpEngine.Core.Defaults\SharpEngine.Core.Defaults.csproj" />
-    <ProjectReference Include="..\SharpEngine.Core.Numerics\SharpEngine.Core.Numerics.csproj" />
   </ItemGroup>
 
   <ItemGroup>
@@ -50,9 +50,7 @@
     <None Update="_Resources\Shaders\Material.glsl" CopyToOutputDirectory="PreserveNewest" />
     <None Update="_Resources\Shaders\shader.frag" CopyToOutputDirectory="PreserveNewest" />
     <None Update="_Resources\Shaders\shader.vert" CopyToOutputDirectory="PreserveNewest" />
-    <None Update="_Resources\Shaders\shader2.vert">
-      <CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory>
-    </None>
+    <None Update="_Resources\Shaders\shader2.vert" CopyToOutputDirectory="PreserveNewest" />
     <None Update="_Resources\Shaders\uiShader.frag" CopyToOutputDirectory="Always" />
     <None Update="_Resources\Shaders\text-curve.vert" CopyToOutputDirectory="PreserveNewest" />
     <None Update="_Resources\Shaders\text-curve.frag" CopyToOutputDirectory="PreserveNewest" />
@@ -65,13 +63,6 @@
     <None Update="_Resources\Shaders\uiShader.vert" CopyToOutputDirectory="PreserveNewest" />
     <None Update="_Resources\Textures\debug.jpg" CopyToOutputDirectory="Always" />
     <None Update="_Resources\icon.png" CopyToOutputDirectory="PreserveNewest" />
-  </ItemGroup>
-
-  <ItemGroup>
-    <None Include="..\README.md">
-      <Pack>True</Pack>
-      <PackagePath>\</PackagePath>
-    </None>
   </ItemGroup>
 
 </Project>
