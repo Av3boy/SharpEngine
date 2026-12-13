@@ -18,9 +18,6 @@
     <Project Path="SharpEngine.Core.DependencyInjection/SharpEngine.Core.DependencyInjection.csproj">
       <BuildType Solution="LauncherNonWindows|*" Project="Release" />
     </Project>
-    <Project Path="SharpEngine.Core.Numerics/SharpEngine.Core.Numerics.csproj">
-      <BuildType Solution="LauncherNonWindows|*" Project="Release" />
-    </Project>
     <Project Path="SharpEngine.Core.ObjLoader/SharpEngine.Core.ObjLoader.csproj">
       <BuildType Solution="LauncherNonWindows|*" Project="Release" />
     </Project>
@@ -60,18 +57,7 @@
     </Project>
   </Folder>
   <Folder Name="/Shared/">
-    <Project Path="../SharpEngine-Shared/SharpEngine.IO/SharpEngine.IO.csproj">
-      <BuildType Solution="LauncherNonWindows|*" Project="Release" />
-    </Project>
-    <Project Path="../SharpEngine-Shared/SharpEngine.Rest/SharpEngine.Rest.csproj">
-      <BuildType Solution="LauncherNonWindows|*" Project="Release" />
-    </Project>
-    <Project Path="../SharpEngine-Shared/SharpEngine.Shared/SharpEngine.Shared.csproj">
-      <BuildType Solution="LauncherNonWindows|*" Project="Release" />
-    </Project>
-    <Project Path="../SharpEngine-Shared/SharpEngine.Telemetry/SharpEngine.Telemetry.csproj" Id="bfb0783a-67b6-442a-bb39-b9d6267f1e1b">
-      <BuildType Solution="LauncherNonWindows|*" Project="Release" />
-    </Project>
+    <!-- Shared projects are consumed as NuGet packages from SharpEngine-Shared; project entries removed -->
   </Folder>
 
   <Folder Name="/Solution Items/">

@@ -1,13 +1,13 @@
 ﻿<Project Sdk="Microsoft.NET.Sdk">
 
   <PropertyGroup>
-    <TargetFramework>net8.0</TargetFramework>
+    <TargetFramework>$(DotNetTargetFramework)</TargetFramework>
     <ImplicitUsings>enable</ImplicitUsings>
     <Nullable>enable</Nullable>
   </PropertyGroup>
 
   <ItemGroup>
-    <ProjectReference Include="..\..\SharpEngine-Shared\SharpEngine.IO\SharpEngine.IO.csproj" />
+    <PackageReference Include="SharpEngine.IO" Version="1.0.0" />
   </ItemGroup>
 
 </Project>

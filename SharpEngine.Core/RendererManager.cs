@@ -29,6 +29,7 @@ public class RendererManager : EngineHandler
             .OrderBy(renderer => renderer.RenderFlag)
             .ToList();
 
+        // TODO: This is copilot slop, needs to be revised.
         foreach (var renderer in activeRenderers)
             renderer.Render().GetAwaiter().GetResult();
     }
