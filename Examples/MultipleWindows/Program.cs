@@ -1,4 +1,4 @@
-﻿using Microsoft.Extensions.Logging;
+using Microsoft.Extensions.Logging;
 using Silk.NET.Input;
 using Silk.NET.Maths;
 using Silk.NET.Windowing;
@@ -31,28 +31,23 @@ public static partial class Program
     ///     The main entry point of the application.
     /// </summary>
     /// <param name="_">Arguments discarded.</param>
-    public static void Main(string[] _)
+    public static async Task Main(string[] _)
     {
-        StartWindowQueueTask();
+        Core.Handlers.WindowHandler windowHandler = new();
+        windowHandler.Start(_cancellationTokenSource);
 
-        try
-        {
-            while (!_cancellationTokenSource.IsCancellationRequested)
-            {
-                for (int i = 0; i < _windows.Count; i++)
-                    UpdateWindow(ref i);
+        Console.WriteLine("end");
+        Console.ReadLine();
 
-                DequeueWindows();
-            }
-        }
-        catch (Exception ex)
-        {
-            Console.WriteLine(ex.Message);
-        }
-        finally
-        {
-            _cancellationTokenSource.Dispose();
-        }
+        // StartWindowQueueTask();
+        // 
+        // while (!_cancellationTokenSource.IsCancellationRequested)
+        // {
+        //     for (int i = 0; i < _windows.Count; i++)
+        //         UpdateWindow(ref i);
+        // 
+        //     DequeueWindows();
+        // }
     }
 
     private static void UpdateWindow(ref int i)
@@ -113,7 +108,7 @@ public static partial class Program
             }
         };
             
-        var window = new Window(new(), options, _windowLogger);
+        var window = new Window(new(), options);
         window.Initialize();
 
         return window;
@@ -122,13 +117,16 @@ public static partial class Program
     private static void EnqueueWindow()
     {
         var window = CreateWindow();
-        foreach (var mouse in window!.Input!.Mice)
-            mouse.Click += Mouse_Click;
 
-        _inputContexts.Add(window.Input);
+        // Prefer the higher-level Window event to avoid wiring low-level input handlers.
+        window.InputManager.OnButtonMouseDown += (mouse, button) => Mouse_Click(mouse, button, (SharpEngine.Core.Numerics.Vector2)mouse.Position);
+
+        if (window.InputManager.Context is not null)
+            _inputContexts.Add(window.InputManager.Context);
+
         _windows.Add(window);
     }
 
-    private static void Mouse_Click(IMouse args1, MouseButton arg2, System.Numerics.Vector2 arg3)
+    private static void Mouse_Click(IMouse args1, MouseButton arg2, SharpEngine.Core.Numerics.Vector2 arg3)
         => _windowQueue.Enqueue(WindowOptions.Default);
 }

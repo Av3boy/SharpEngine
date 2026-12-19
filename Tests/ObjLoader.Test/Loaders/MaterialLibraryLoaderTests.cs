@@ -1,35 +1,36 @@
 using System.Collections.Generic;
-using System.IO;
-using System.Text;
-using NUnit.Framework;
-using ObjLoader.Loader.Data;
 using System.Linq;
-using FluentAssertions;
-using SharpEngine.Core.Components.Obsolete.ObjLoader.DataStore;
-using SharpEngine.Core.Entities.Properties;
-using SharpEngine.Core.Components.Properties;
-using ObjLoader.Loaders.MaterialLoader;
 
-namespace ObjLoader.Test.Loaders
+using FluentAssertions;
+using Xunit;
+
+using SharpEngine.Core.Components.ObjLoader.DataStore;
+using SharpEngine.Core.Components.Properties;
+using SharpEngine.Core.ObjLoader.Loaders.MaterialLoader;
+using System.Diagnostics.CodeAnalysis;
+using Moq;
+using SharpEngine.Core.ObjLoader.Loader.Loaders;
+using System.IO.Abstractions;
+
+namespace SharpEngine.Core.ObjLoader.Tests.Loaders
 {
-    [TestFixture]
     public class MaterialLibraryLoaderTests
     {
-        private MaterialLibrarySpy _materialLibrarySpy;
+        private readonly MaterialLibrarySpy _materialLibrarySpy;
+        private readonly MaterialLibraryLoader _materialLibraryLoader;
+
         private Material _firstMaterial;
         private Material _secondMaterial;
         private const float Epsilon = 0.000001f;
         
-        private MaterialLibraryLoader _materialLibraryLoader;
 
-        [SetUp]
-        public void SetUp()
+        public MaterialLibraryLoaderTests()
         {
             _materialLibrarySpy = new MaterialLibrarySpy();
-            // _materialLibraryLoader = new MaterialLibraryLoader(_materialLibrarySpy);
+            _materialLibraryLoader = new MaterialLibraryLoader(_materialLibrarySpy, Mock.Of<IFileStreamFactory>(), Mock.Of<IFileManager>());
         }
 
-        [Test]
+        [Fact]
         public void Adds_correct_materials()
         {
             LoadMaterial();
@@ -39,7 +40,7 @@ namespace ObjLoader.Test.Loaders
             _secondMaterial.Name.Should().BeEquivalentTo("second_material");
         }
 
-        [Test]
+        [Fact]
         public void Sets_correct_ambient_color()
         {
             LoadMaterial();
@@ -49,7 +50,7 @@ namespace ObjLoader.Test.Loaders
             _firstMaterial.AmbientColor.Z.Should().BeApproximately(3, Epsilon);
         }
 
-        [Test]
+        [Fact]
         public void Sets_correct_diffuse_color()
         {
             LoadMaterial();
@@ -59,7 +60,7 @@ namespace ObjLoader.Test.Loaders
             _firstMaterial.DiffuseColor.Z.Should().BeApproximately(0.0314f, Epsilon);
         }
 
-        [Test]
+        [Fact]
         public void Sets_correct_specular()
         {
             LoadMaterial();
@@ -71,7 +72,7 @@ namespace ObjLoader.Test.Loaders
             _firstMaterial.SpecularCoefficient.Should().BeApproximately(32, Epsilon);
         }
 
-        [Test]
+        [Fact]
         public void Sets_correct_transparency()
         {
             LoadMaterial();
@@ -79,7 +80,7 @@ namespace ObjLoader.Test.Loaders
             _firstMaterial.Transparency.Should().BeApproximately(0.5f, Epsilon);
         }
 
-        [Test]
+        [Fact]
         public void Sets_correct_illumination_model()
         {
             LoadMaterial();
@@ -87,14 +88,14 @@ namespace ObjLoader.Test.Loaders
             _firstMaterial.IlluminationModel.Should().Be(2);
         }
 
-        [Test]
+        [Fact]
         public void Sets_correct_texure_maps()
         {
             LoadMaterial();
 
             _firstMaterial.AmbientTextureMap.Should().BeEquivalentTo("lenna1.tga");
-            _firstMaterial.DiffuseTextureMap.Should().BeEquivalentTo("lenna2.tga");
-            _firstMaterial.SpecularTextureMap.Should().BeEquivalentTo("lenna3.tga");
+            _firstMaterial.DiffuseMap.Should().BeEquivalentTo("lenna2.tga");
+            _firstMaterial.SpecularMap.Should().BeEquivalentTo("lenna3.tga");
             _firstMaterial.SpecularHighlightTextureMap.Should().BeEquivalentTo("lenna_spec.tga");
             _firstMaterial.AlphaTextureMap.Should().BeEquivalentTo("lenna_alpha.tga");
             _firstMaterial.BumpMap.Should().BeEquivalentTo("lenna_bump.tga");
@@ -102,12 +103,10 @@ namespace ObjLoader.Test.Loaders
             _firstMaterial.StencilDecalMap.Should().BeEquivalentTo("lenna_stencil.tga");
         }
 
+        [MemberNotNull(nameof(_firstMaterial), nameof(_secondMaterial))]
         private void LoadMaterial()
         {
-            var data = Encoding.ASCII.GetBytes(MaterialLibrary);
-            var materialStream = new MemoryStream(data);
-
-            _materialLibraryLoader.Load(materialStream);
+            _materialLibraryLoader.ParseFile(MaterialLibrary);
             _firstMaterial = _materialLibrarySpy.Materials.First();
             _secondMaterial = _materialLibrarySpy.Materials.ElementAt(1);
         }
@@ -130,7 +129,7 @@ disp lenna_disp.tga
 decal lenna_stencil.tga
 newmtl second_material";
 
-        private class MaterialLibrarySpy : IMaterialLibrary
+        private class MaterialLibrarySpy : IMaterialDataStore
         {
             public List<Material> Materials { get; private set; }
 
@@ -139,10 +138,12 @@ newmtl second_material";
                 Materials = new List<Material>();
             }
 
-            public void Push(Material material)
+            public void AddMaterial(Material material)
             {
                 Materials.Add(material);
             }
+
+            public void SetMaterial(string materialName) => throw new System.NotImplementedException();
         }
     }
 }

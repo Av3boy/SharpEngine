@@ -1,8 +1,8 @@
-﻿using SharpEngine.Core.Entities;
+﻿using SharpEngine.Core.Components.Properties.Meshes;
+using SharpEngine.Core.Entities;
 using SharpEngine.Core.Entities.Properties;
+using SharpEngine.Core.Numerics;
 using System;
-using System.Numerics;
-using Tutorial;
 
 namespace SharpEngine.Core.Primitives;
 
@@ -17,7 +17,7 @@ public static class PrimitiveFactory
     /// <param name="primitiveType">The type of primitive to create.</param>
     /// <param name="position">Where the game object should be placed.</param>
     public static GameObject Create(PrimitiveType primitiveType, Vector3 position)
-        => Create(primitiveType, position, _Resources.Default.DebugTexture);
+        => Create(primitiveType, position, Defaults.Defaults.DebugTexture);
 
     /// <inheritdoc cref="Create(PrimitiveType, Vector3)"/>
     /// <param name="primitiveType">The type of primitive to be created.</param>
@@ -30,7 +30,7 @@ public static class PrimitiveFactory
     /// <exception cref="InvalidOperationException">Thrown when the specified primitive type does not exist.</exception>
     public static GameObject Create(PrimitiveType primitiveType, Vector3 position, string diffuseMapFile, string? specularMapFile = null, string? vertShaderFile = null, string? fragShaderFile = null)
     {
-        Model_Old model = primitiveType switch
+        Model model = primitiveType switch
         {
             PrimitiveType.Cube => Cube.CreateModel(diffuseMapFile, specularMapFile),
             // PrimitiveType.Plane => [Plane.Mesh],
@@ -41,7 +41,7 @@ public static class PrimitiveFactory
         return new GameObject()
         {
             Model = model,
-            Transform = new Transform((Numerics.Vector3)position),
+            Transform = new Transform(position),
         };
     }
 

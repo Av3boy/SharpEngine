@@ -1,0 +1,16 @@
+﻿<Project Sdk="Microsoft.NET.Sdk">
+
+  <PropertyGroup>
+    <TargetFramework>$(DotNetTargetFramework)</TargetFramework>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <PackageReference Include="TestableIO.System.IO.Abstractions" Version="23.1.1" />
+    <PackageReference Include="TestableIO.System.IO.Abstractions.Wrappers" Version="23.1.1" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="..\SharpEngine.Core.Components\SharpEngine.Core.Components.csproj" />
+    <PackageReference Include="SharpEngine.Shared" Version="1.0.0" />
+  </ItemGroup>
+</Project>

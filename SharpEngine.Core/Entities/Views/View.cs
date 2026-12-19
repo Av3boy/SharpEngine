@@ -1,10 +1,10 @@
-﻿using SharpEngine.Core.Components.Properties;
-using SharpEngine.Core.Entities.Views.Settings;
+﻿using SharpEngine.Core.Entities.Views.Settings;
+using SharpEngine.Core.Numerics;
 using SharpEngine.Core.Scenes;
 using SharpEngine.Core.Shaders;
+
 using System;
-using System.Collections.Generic;
-using System.Numerics;
+using Matrix4x4 = System.Numerics.Matrix4x4;
 
 namespace SharpEngine.Core.Entities.Views;
 
@@ -22,8 +22,13 @@ public class View
         Settings = settings;
     }
 
+    /// <summary>Gets the front vector of the camera.</summary>
     protected Vector3 _front = -Vector3.UnitZ;
+
+    /// <summary>Gets the up vector of the camera.</summary>
     protected Vector3 _up = Vector3.UnitY;
+
+    /// <summary>Gets the right vector of the camera.</summary>
     protected Vector3 _right = Vector3.UnitX;
 
     /// <summary>Gets the front vector of the camera.</summary>

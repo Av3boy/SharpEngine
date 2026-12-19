@@ -1,13 +1,11 @@
-﻿using Silk.NET.Assimp;
-using Silk.NET.OpenGL;
-using SixLabors.ImageSharp;
+﻿using Silk.NET.OpenGL;
 
 namespace SharpEngine.Core.Components.Properties.Textures;
 
 /// <summary>
-///     Represents a texture program.
+///     Represents a texture resource managed in OpenGL with associated metadata.
 /// </summary>
-public partial class Texture : IDisposable, IDeepCloneable<Texture>, IEquatable<Texture>
+public partial class Texture : IDisposable, IEquatable<Texture>
 {
     /// <summary>The OpenGL handle for the texture.</summary>
     public readonly uint Handle;
@@ -37,7 +35,9 @@ public partial class Texture : IDisposable, IDeepCloneable<Texture>, IEquatable<
         Initialize();
     }
 
-    /// <inheritdoc />
+    /// <summary>
+    ///     Creates a deep clone of the texture using the same OpenGL context.
+    /// </summary>
     /// <remarks>Assumes that the OpenGL context is the same as the original texture.</remarks>
     public Texture DeepClone()
         => new(_gl, Path, Type);

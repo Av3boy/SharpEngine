@@ -1,3 +1,4 @@
+using Microsoft.Extensions.Logging;
 using SharpEngine.Core.Entities;
 using SharpEngine.Core.Entities.Lights;
 using SharpEngine.Core.Entities.Properties;
@@ -6,10 +7,10 @@ using SharpEngine.Core.Interfaces;
 using SharpEngine.Core.Scenes;
 using SharpEngine.Core.Shaders;
 using SharpEngine.Core.Windowing;
-using Microsoft.Extensions.Logging;
+using SharpEngine.Telemetry;
 using Silk.NET.OpenGL;
-
 using System;
+using System.Collections.Generic;
 using System.Numerics;
 using System.Threading.Tasks;
 
@@ -45,17 +46,6 @@ public class Renderer : RendererBase
     /// <param name="camera">The game the renderer is being used for.</param>
     /// <param name="settings">The settings for the renderer.</param>
     /// <param name="scene">The game scene to be rendered.</param>
-    public Renderer(CameraView camera, ISettings settings, Scene scene)
-        : this(camera, settings, scene, LoggerFactory.Create(builder => builder.AddConsole()).CreateLogger<Renderer>())
-    {
-    }
-
-    /// <summary>
-    ///     Initializes a new instance of <see cref="Renderer"/>.
-    /// </summary>
-    /// <param name="camera">The game the renderer is being used for.</param>
-    /// <param name="settings">The settings for the renderer.</param>
-    /// <param name="scene">The game scene to be rendered.</param>
     /// <param name="logger">The logger for the renderer.</param>
     public Renderer(CameraView camera, ISettings settings, Scene scene, ILogger<Renderer> logger) : base(settings)
     {
@@ -63,6 +53,12 @@ public class Renderer : RendererBase
         _scene = scene;
         _logger = logger;
     }
+
+    /// <summary>
+    ///     Initializes a new instance of <see cref="Renderer"/>.
+    /// </summary>
+    public Renderer(CameraView camera, ISettings settings, Scene scene)
+        : this(camera, settings, scene, LoggingExtensions.CreateLogger<Renderer>()) { }
 
     /// <inheritdoc />
     protected override void OnWindowAttached(Window window)
@@ -75,11 +71,8 @@ public class Renderer : RendererBase
     }
 
     /// <inheritdoc />
-    public override Task Render()
+    public override async Task Render()
     {
-        // TODO: Make toggling these shaders into a hotkey.
-        // return Task.CompletedTask;
-
         try
         {
             _gl.Enable(EnableCap.DepthTest);
@@ -89,23 +82,32 @@ public class Renderer : RendererBase
             _gl.Enable(EnableCap.Blend);
             _gl.BlendFunc(BlendingFactor.SrcAlpha, BlendingFactor.OneMinusSrcAlpha);
 
-            _camera.SetShaderUniforms(_lightingShader.Shader!);
+            _camera.SetShaderUniforms(_lightingShader);
             _gl.BindVertexArray(_lightingShader.Vao);
 
-            var lightRenderTasks = _scene.IterateAsync(_scene.Root.Children, RenderLight);
-            Task.WaitAll([.. lightRenderTasks]);
+            // Render lights sequentially to avoid allocating a Task per node.
+            await TraverseAndAwait(_scene.Root.Children, RenderLight);
 
-            var gameObjectRenderTasks = _scene.IterateAsync(_scene.Root.Children, RenderGameObject);
-            var renderTask = Task.WhenAll(gameObjectRenderTasks);
+            // Render game objects sequentially. Streaming avoids large Task allocations and reduces GC pressure.
+            await TraverseAndAwait(_scene.Root.Children, RenderGameObject);
 
             _gl.BindVertexArray(_lampShader.Vao);
-
-            return renderTask;
         }
         catch (Exception ex)
         {
             _logger.LogError(ex, "{Message}", ex.Message);
-            return Task.FromException(ex);
+            throw;
+        }
+    }
+
+    private static async Task TraverseAndAwait(IEnumerable<SceneNode> nodes, Func<SceneNode, Task> action)
+    {
+        foreach (var node in nodes)
+        {
+            await action(node).ConfigureAwait(false);
+
+            if (node.Children is { Count: > 0 })
+                await TraverseAndAwait(node.Children, action).ConfigureAwait(false);
         }
     }
 

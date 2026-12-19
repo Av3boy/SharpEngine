@@ -1,6 +1,6 @@
-﻿using SharpEngine.Core.Renderers;
+using Microsoft.Extensions.Logging;
+using SharpEngine.Core.Renderers;
 using Silk.NET.Input;
-using Silk.NET.Windowing;
 
 namespace SharpEngine.Core.Interfaces;
 
@@ -27,23 +27,9 @@ public interface ISettings
 
     /// <summary>Gets or sets the secondary mouse button.</summary>
     public MouseButton SecondaryButton { get; set; }
-}
 
-/// <inheritdoc cref="ISettings" />
-public class DefaultSettings : ISettings
-{
-    /// <inheritdoc/>
-    public bool UseWireFrame { get; set; }
-
-    /// <inheritdoc/>
-    public bool PrintFrameRate { get; set; }
-
-    /// <inheritdoc/>
-    public RenderFlags RendererFlags { get; set; } = RenderFlags.All;
-
-    /// <inheritdoc/>
-    public MouseButton PrimaryButton { get; set; } = MouseButton.Left;
-
-    /// <inheritdoc/>
-    public MouseButton SecondaryButton { get; set; } = MouseButton.Right;
+    /// <summary>
+    ///     Gets or sets the log level for the game engine.
+    /// </summary>
+    public LogLevel LogLevel { get; set; }
 }

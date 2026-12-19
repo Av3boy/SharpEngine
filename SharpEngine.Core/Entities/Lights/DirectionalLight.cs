@@ -1,10 +1,8 @@
-using SharpEngine.Core._Resources;
-using SharpEngine.Core.Entities.Properties;
 using SharpEngine.Core.Entities.Views;
-using SharpEngine.Core.Extensions;
+using SharpEngine.Core.Numerics;
 using SharpEngine.Core.Shaders;
 using SharpEngine.Core.Windowing;
-using System.Numerics;
+
 using System.Threading.Tasks;
 
 namespace SharpEngine.Core.Entities.Lights;
@@ -31,7 +29,7 @@ public class DirectionalLight : Light
     /// <inheritdoc />
     public override Task Render(CameraView camera, Window window)
     {
-        Shader = ShaderService.Instance.LoadShader(window, Default.VertexShader, Default.FragmentShader, "lighting");
+        Shader = ShaderService.Instance.LoadShader(window, Defaults.Defaults.VertexShader, Defaults.Defaults.FragmentShader, "lighting");
         Shader.SetVector3("dirLight.direction", Direction);
         Shader.SetVector3("dirLight.ambient", Ambient);
         Shader.SetVector3("dirLight.diffuse", Diffuse);

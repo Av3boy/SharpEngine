@@ -1,23 +1,25 @@
 ﻿using FluentAssertions;
-using NUnit.Framework;
-using ObjLoader.Loader.TypeParsers;
+using Xunit;
 
-namespace ObjLoader.Test.TypeParsers
+using SharpEngine.Core.ObjLoader.Loader.TypeParsers;
+using SharpEngine.Core.Components.Properties;
+
+using System;
+
+namespace SharpEngine.Core.ObjLoader.Tests.TypeParsers
 {
-    [TestFixture]
     public class UseMaterialParserTests
     {
-        private ElementGroupSpy _elementGroupSpy;
-        private UseMaterialParser _parser;
+        private readonly ElementGroupSpy _elementGroupSpy;
+        private readonly UseMaterialParser _parser;
 
-        [SetUp]
-        public void SetUp()
+        public UseMaterialParserTests()
         {
             _elementGroupSpy = new ElementGroupSpy();
-            // _parser = new UseMaterialParser(_elementGroupSpy);
+            _parser = new UseMaterialParser(_elementGroupSpy);
         }
 
-        [Test]
+        [Fact]
         public void CanParse_returns_true_on_usemtl_line()
         {
             const string groupKeyword = "usemtl";
@@ -26,7 +28,7 @@ namespace ObjLoader.Test.TypeParsers
             canParse.Should().BeTrue();
         }
 
-        [Test]
+        [Fact]
         public void CanParse_returns_false_on_non_usemtl_line()
         {
             const string invalidKeyword = "vt";
@@ -35,7 +37,7 @@ namespace ObjLoader.Test.TypeParsers
             canParse.Should().BeFalse();
         }
 
-        [Test]
+        [Fact]
         public void Parses_usemtl_line_correctly_1()
         {
             const string useMtlLine = "materialName";
@@ -44,9 +46,12 @@ namespace ObjLoader.Test.TypeParsers
             _elementGroupSpy.MaterialName.Should().BeEquivalentTo("materialName");
         }
 
-        private class ElementGroupSpy // : IElementGroup
+        private class ElementGroupSpy : IMaterialDataStore
         {
             public string MaterialName { get; private set; }
+
+            public void AddMaterial(Material currentMaterial)
+                => throw new NotImplementedException();
 
             public void SetMaterial(string materialName)
             {

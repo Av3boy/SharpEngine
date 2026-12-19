@@ -1,17 +1,15 @@
-﻿using ObjLoader.Loader.Data.Elements;
-using SharpEngine.Core.Attributes;
+﻿using SharpEngine.Core.Attributes;
 using SharpEngine.Core.Components.Properties;
+using SharpEngine.Core.Components.Properties.Meshes;
 using SharpEngine.Core.Components.Properties.Meshes.MeshData;
 using Silk.NET.OpenGL;
-using Tutorial;
-
+using System.Diagnostics.CodeAnalysis;
 using Texture2 = SharpEngine.Core.Components.Properties.Textures.Texture;
 
 namespace SharpEngine.Core.Entities.Properties.Meshes;
 
 /// <summary>
-///     Represents a game object mesh, which is a collection of vertices, normals, texture coordinates, and indices
-///     used to define the shape and appearance of a 3D object.
+///     Represents a mesh composed of vertex data, indices, textures and materials which can be uploaded to GPU buffers.
 /// </summary>
 public class Mesh : IDisposable
 {
@@ -74,17 +72,17 @@ public class Mesh : IDisposable
     /// <summary>
     ///     Gets or sets the textures used by the mesh.
     /// </summary>
-    public IReadOnlyList<Texture2> Textures { get; set; }
+    public IReadOnlyList<Texture2> Textures { get; set; } = [];
 
     /// <summary>
     ///     Gets or sets the legacy textures used by the mesh.
     /// </summary>
-    public IReadOnlyList<Texture> Textures_Old { get; set; }
+    public IReadOnlyList<Texture> Textures_Old { get; set; } = [];
 
     /// <summary>
     ///     Gets or sets the Vertex Array Object (VAO) for the mesh.
     /// </summary>
-    public VertexArrayObject<float, uint> VAO { get; set; }
+    public VertexArrayObject<float, uint> VAO { get; private set; }
 
     /// <summary>
     ///     Gets or sets the Vertex Buffer Object (VBO) for the mesh.
@@ -134,6 +132,20 @@ public class Mesh : IDisposable
     }
 
     /// <summary>
+    ///     Initializes a new instance of the <see cref="Mesh"/> class with the specified OpenGL context, interleaved vertices, and indices.
+    /// </summary>
+    /// <param name="gl">The OpenGL context.</param>
+    /// <param name="vertices">The interleaved vertex data (position, normal, uv per vertex).</param>
+    /// <param name="indices">The indices of the mesh.</param>
+    public Mesh(GL gl, float[] vertices, uint[] indices)
+    {
+        GL = gl;
+        Vertices = vertices;
+        Indices = indices;
+        SetupMesh();
+    }
+
+    /// <summary>
     ///     Initializes a new instance of the <see cref="Mesh"/> class with the specified OpenGL context.
     /// </summary>
     /// <param name="gl">The OpenGL context.</param>
@@ -144,8 +156,24 @@ public class Mesh : IDisposable
     }
 
     /// <summary>
+    ///     Disposes the existing GPU buffers and reinitializes them using the current <see cref="Vertices"/> and <see cref="Indices"/> data.
+    /// </summary>
+    /// <remarks>
+    ///     Call this method after updating <see cref="Vertices"/> or <see cref="Indices"/> on a mesh that was already
+    ///     set up, for example after in-place processing via <see cref="SharpEngine.Core.Components.Properties.Meshes.Model.ProcessMesh"/>.
+    /// </remarks>
+    public void ReinitializeGpuBuffers()
+    {
+        VAO.Dispose();
+        VBO.Dispose();
+        EBO.Dispose();
+        SetupMesh();
+    }
+
+    /// <summary>
     ///     Allocates the required memory for the mesh and sets up the Vertex Array Object (VAO), Vertex Buffer Object (VBO), and Element Buffer Object (EBO).
     /// </summary>
+    [MemberNotNull(nameof(EBO), nameof(VBO), nameof(VAO))]
     public void SetupMesh()
     {
         EBO = new BufferObject<uint>(GL, Indices, BufferTargetARB.ElementArrayBuffer);
@@ -166,6 +194,14 @@ public class Mesh : IDisposable
     /// </summary>
     public void Bind()
         => VAO.Bind();
+
+    public void Draw()
+    {
+        if (Indices.Length > 0)
+            GL.DrawElements<uint>(PrimitiveType.Triangles, (uint)Indices.Length, DrawElementsType.UnsignedInt, []);
+        else
+            GL.DrawArrays(PrimitiveType.Triangles, 0, (uint)(Vertices.Length / (VertexData.VerticesSize + VertexData.NormalsSize + VertexData.TexCoordsSize)));
+    }
 
     /// <inheritdoc />
     protected virtual void Dispose(bool disposing)

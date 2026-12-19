@@ -1,26 +1,24 @@
 ﻿using FluentAssertions;
-using NUnit.Framework;
-using ObjLoader.Loader.TypeParsers;
-using SharpEngine.Core.Components.Obsolete.ObjLoader.DataStore;
-using SharpEngine.Core.Components.Properties.Meshes.MeshData;
+using Xunit;
 
-namespace ObjLoader.Test.TypeParsers
+using SharpEngine.Core.Components.ObjLoader.DataStore;
+using SharpEngine.Core.Components.Properties.Meshes.MeshData;
+using SharpEngine.Core.ObjLoader.Loader.TypeParsers;
+
+namespace SharpEngine.Core.ObjLoader.Tests.TypeParsers
 {
-    [TestFixture]
     public class VertexParserTests
     {
-        private VertexDataStoreMock _vertexDataStoreMock;
-        private VertexParser _vertexParser;
+        private readonly VertexDataStoreMock _vertexDataStoreMock;
+        private readonly VertexParser _vertexParser;
 
-        [SetUp]
-        public void SetUp()
+        public VertexParserTests()
         {
             _vertexDataStoreMock = new VertexDataStoreMock();
-
-            // _vertexParser = new VertexParser(_vertexDataStoreMock);
+            _vertexParser = new VertexParser(_vertexDataStoreMock);
         }
 
-        [Test]
+        [Fact]
         public void CanParse_returns_false_on_non_vertex_line()
         {
             const string invalidVertex = "vt";
@@ -29,7 +27,7 @@ namespace ObjLoader.Test.TypeParsers
             canParse.Should().BeFalse();
         }
 
-        [Test]
+        [Fact]
         public void CanParse_returns_true_on_vertex_line()
         {
             const string vertexLine = "v";
@@ -38,7 +36,7 @@ namespace ObjLoader.Test.TypeParsers
             canParse.Should().BeTrue();
         }
 
-        [Test]
+        [Fact]
         public void Parses_vertex_line_correctly()
         {
             const string vertexLine = "0.123 0.234 0.345";
@@ -64,6 +62,5 @@ namespace ObjLoader.Test.TypeParsers
                 ParsedVertex = vertex;
             }
         }
-        
     }
 }

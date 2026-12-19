@@ -1,11 +1,13 @@
 using SharpEngine.Core.Entities.Views;
 using SharpEngine.Core.Entities.Views.Settings;
 using SharpEngine.Core.Enums;
-using SharpEngine.Core.Extensions;
 using SharpEngine.Core.Renderers;
 using SharpEngine.Core.Scenes;
 using SharpEngine.Core.Shaders;
+using SharpEngine.Core.Interfaces;
 using Shader = SharpEngine.Core.Shaders.Shader;
+
+using SharpEngine.Shared.Dto;
 
 using Microsoft.Extensions.Logging;
 
@@ -20,7 +22,9 @@ using System;
 using System.Collections.Generic;
 using System.Linq;
 using System.Numerics;
-using SharpEngine.Shared.Dto;
+using SharpEngine.Telemetry;
+using Vector3 = SharpEngine.Core.Numerics.Vector3;
+using SharpEngine.IO.Extensions;
 
 namespace SharpEngine.Core.Windowing;
 
@@ -29,14 +33,21 @@ namespace SharpEngine.Core.Windowing;
 /// </summary>
 public class Window : SilkWindow
 {
-    private const string _iconPath = "_Resources/icon.png";
     private bool _windowInitialized;
     private bool _initialized;
-    private readonly RendererBase[] _registeredRenderers;
     private readonly ILogger<Window> _logger;
     
     private IEnumerable<RendererBase> _renderers = [];
     private ImGuiController? _imGuiController;
+
+    /// <summary>Gets the input manager for the window.</summary>
+    public InputManager InputManager { get; private set; }
+
+    /// <summary>Gets the shader manager for the window.</summary>
+    public ShaderManager ShaderManager { get; private set; }
+    
+    /// <summary>Gets the renderer manager for the window.</summary>
+    public RendererManager RendererManager { get; private set; }
 
     /// <summary>
     ///     Gets or sets the view for the window.
@@ -44,33 +55,11 @@ public class Window : SilkWindow
     public readonly CameraView Camera;
 
     /// <summary>
-    ///     Gets the settings for the current window.
-    /// </summary>
-    public IViewSettings Settings;
-
-    /// <summary>The event executed when mouse events are executed.</summary>
-    public event Action<IMouse>? OnHandleMouse;
-
-    /// <summary>The event executed when keyboard events are executed.</summary>
-    public event Action<IKeyboard, double>? OnHandleKeyboard;
-
-    /// <summary>The event executed when the window is updated.</summary>
-    public event Action<double, IInputContext>? OnUpdate;
-
-    /// <summary>The event executed when the mouse wheel is scrolled.</summary>
-    public event Action<MouseWheelScrollDirection, ScrollWheel>? HandleMouseWheel;
-
-    /// <summary>The event executed when a mouse button is clicked.</summary>
-    public event Action<IMouse, MouseButton>? OnButtonMouseDown;
-
-    /// <summary>
     ///     The scene that is currently being rendered.
     /// </summary>
     protected Scene Scene { get; private set; }
 
-    /// <summary>The OpenGL context.</summary>
-    private GL _gl = null!;
-
+    private GL _gl;
     private static GL? _sharedGl;
 
     /// <summary>
@@ -84,16 +73,25 @@ public class Window : SilkWindow
         => _sharedGl ?? throw new InvalidOperationException("No OpenGL context has been created yet.");
 
     /// <summary>
-    ///     Backward compatible alias for <see cref="SharedGL"/>.
-    /// </summary>
-    public static GL GL => SharedGL;
-
-    /// <summary>
     ///     Gets the current OpenGL context.
     /// </summary>
     /// <returns>The OpenGL context for this window.</returns>
     public GL GetGL() => _gl;
-    private void SetGL(GL gl) => _gl = gl;
+
+    /// <summary>
+    ///     Initializes a new instance of <see cref="Window"/>.
+    /// </summary>
+    /// <param name="game">The game instance.</param>
+    public Window(Game game)
+        : this(game.Scene, game.Camera.Settings, logger: null, renderers: null) { }
+
+    /// <summary>
+    ///     Initializes a new instance of <see cref="Window"/>.
+    /// </summary>
+    /// <param name="scene">The scene to be rendered.</param>
+    /// <param name="settings">The settings for the window.</param>
+    public Window(Scene scene, IViewSettings settings)
+        : this(scene, settings, logger: null, renderers: null) { }
 
     /// <summary>
     ///     Initializes a new instance of <see cref="Window"/>.
@@ -101,8 +99,8 @@ public class Window : SilkWindow
     /// <param name="camera">The camera the window should render from.</param>
     /// <param name="scene">Contains the game scene.</param>
     /// <param name="settings">The settings for the window.</param>
-    public Window(CameraView camera, Scene scene, IViewSettings settings) : 
-        this(camera, scene, settings, LoggerFactory.Create(builder => builder.AddConsole()).CreateLogger<Window>()) { }
+    public Window(CameraView camera, Scene scene, IViewSettings settings)
+        : this(camera, scene, settings, logger: null, renderers: null) { }
 
     /// <summary>
     ///     Initializes a new instance of <see cref="Window"/>.
@@ -110,28 +108,10 @@ public class Window : SilkWindow
     /// <param name="camera">The camera the window should render from.</param>
     /// <param name="scene">Contains the game scene.</param>
     /// <param name="settings">The settings for the window.</param>
-    /// <param name="logger">The logger for the window.</param>
+    /// <param name="logger">The logger for the window. When <see langword="null"/>, a default logger will be used.</param>
     /// <param name="renderers">The renderers for the window.</param>
-    public Window(CameraView camera, Scene scene, IViewSettings settings, ILogger<Window> logger, IEnumerable<RendererBase>? renderers = null)
-    {
-        // TODO:
-        // Should the developer need to call for a window initialization?
-        // Meaning should should we move this project loading part to a separate function?
-        
-        Scene = scene;
-        Settings = settings;
-        Camera = camera;
-        _registeredRenderers = renderers?.ToArray() ?? [];
-        _logger = logger;
-
-        var project = new Project();
-        var currentAssemlyVersion = typeof(Window).Assembly.GetVersion();
-
-        if (currentAssemlyVersion != project.EngineVersion)
-            _logger.LogWarning("The current engine version ({CurrentVersion}) does not match the project engine version ({ProjectVersion}). This may lead to unexpected behavior.", currentAssemlyVersion, project.EngineVersion);
-
-        InitializeWindow();
-    }
+    public Window(CameraView camera, Scene scene, IViewSettings settings, ILogger<Window>? logger = null, IEnumerable<RendererBase>? renderers = null)
+        : this(scene, settings, camera, logger, renderers) { }
 
     /// <summary>
     ///     Initializes a new instance of <see cref="Window"/>.
@@ -141,23 +121,30 @@ public class Window : SilkWindow
     /// </remarks>
     /// <param name="scene">Contains the game scene.</param>
     /// <param name="settings">The settings for the window.</param>
-    /// <param name="logger">The logger for the window.</param>
+    /// <param name="camera">The camera the window should render from. When <see langword="null"/>, a default camera will be used.</param>
+    /// <param name="logger">The logger for the window. When <see langword="null"/>, a default logger will be used.</param>
     /// <param name="renderers">The renderers for the window.</param>
-    public Window(Scene scene, IViewSettings settings, ILogger<Window> logger, IEnumerable<RendererBase>? renderers = null)
+    public Window(Scene scene, IViewSettings settings, CameraView? camera = null, ILogger<Window>? logger = null, IEnumerable<RendererBase>? renderers = null)
     {
         Scene = scene;
         Settings = settings;
-        Camera = new(Vector3.One, settings);
-        _registeredRenderers = renderers?.ToArray() ?? [];
-        _logger = logger;
+        Camera = camera ?? new(Vector3.One, settings);
+        _logger = logger ?? LoggingExtensions.CreateLogger<Window>();
 
-        InitializeWindow();
+        // TODO:
+        // Should the developer need to call for a window initialization?
+        // Meaning should should we move this project loading part to a separate function?
+
+        InputManager = new InputManager();
+        ShaderManager = new ShaderManager(LoggingExtensions.CreateLogger<ShaderManager>());
+        RendererManager = new RendererManager(settings, renderers);
+
+        // NOTE: Window initialization is intentionally not performed automatically here.
+        // Call InitializeWindow() explicitly when ready to create the underlying native window and load resources.
     }
 
-    /// <summary>
-    ///     Initializes the ga
-    /// </summary>
-    public void InitializeWindow()
+    /// <inheritdoc />
+    public override void Initialize()
     {
         if (_initialized)
             return;
@@ -170,6 +157,11 @@ public class Window : SilkWindow
         CurrentWindow.Closing += OnClosing;
 
         _windowInitialized = true;
+
+        // Ensure the underlying native window is created and initialized.
+        // SilkWindow.Initialize calls CurrentWindow.Initialize(); call it here to
+        // complete the initialization sequence (create GL context, input, etc.).
+        base.Initialize();
     }
 
     /// <inheritdoc />
@@ -192,27 +184,22 @@ public class Window : SilkWindow
     /// <inheritdoc />
     public override void OnLoad()
     {
+        ArgumentNullException.ThrowIfNull(CurrentWindow);
+
         try
         {
-            var context = CurrentWindow.CreateOpenGL();
-            SetGL(context);
+            SetGL();
 
-            // Capture the first created GL as the shared GL. This enables resource caches to work across windows
-            // when those windows are created with a shared OpenGL context.
-            _sharedGl ??= context;
+            var context = CurrentWindow.CreateInput();
+            InputManager.Set(context);
 
-            Input = CurrentWindow.CreateInput();
-
-            // TODO: Skip calling this for secondary windows?
             CurrentWindow.MakeCurrent();
 
-            SetWindowIcon(PathExtensions.GetAssemblyPath(_iconPath));
+            SetWindowIcon(PathExtensions.GetAssemblyPath(IconPath));
 
-            AssignInputEvents();
+            _gl.ClearColor(BackgroundColor.X, BackgroundColor.Y, BackgroundColor.Z, BackgroundColor.W);
 
-            _gl.ClearColor(0.2f, 0.3f, 0.3f, 1.0f);
-
-            _renderers = CreateRenderers();
+            _renderers = RendererManager.CreateRenderers(Camera, Scene);
 
             foreach (var renderer in _renderers)
             {
@@ -220,7 +207,7 @@ public class Window : SilkWindow
                 renderer.Initialize();
             }
 
-            _imGuiController = new ImGuiController(_gl, CurrentWindow, Input);
+            _imGuiController = new ImGuiController(_gl, CurrentWindow, InputManager.Context);
 
             _initialized = true;
         }
@@ -232,19 +219,31 @@ public class Window : SilkWindow
         base.OnLoad();
     }
 
+    private void SetGL()
+    {
+        var context = CurrentWindow.CreateOpenGL();
+        _gl = context;
+
+        // Capture the first created GL as the shared GL.
+        // This enables resource caches to work across windows
+        // when those windows are created with a shared OpenGL context.
+        _sharedGl ??= context;
+    }
+
     /// <summary>
     ///    Renders the current view and all specified renderers.
     /// </summary>
     /// <param name="frame">Contains information about the previous frame.</param>
     protected void RenderFrame(Frame frame)
     {
-        while (!_initialized)
-        {
-            // Wait for the window to be initialized.
-        }
+        if (!_initialized || CurrentWindow == null)
+            throw new InvalidOperationException("Window has not been initialized. Call Initialize() before rendering.");
 
         try
         {
+            // TODO: Figure out a better place for this check so we are able to reduce the time a frame takes to execute
+            // Scene.Root.Children.Iterate(node => node.OnInitialized(_gl));
+
             PreRender(frame);
 
             _imGuiController?.Update((float)frame.FrameTime);
@@ -252,41 +251,39 @@ public class Window : SilkWindow
             _gl.Clear(ClearBufferMask.ColorBufferBit | ClearBufferMask.DepthBufferBit);
 
             ToggleWireFrame(Settings.UseWireFrame);
+        }
+        catch (Exception ex)
+        {
+            _logger.LogError(ex, "An error occurred during pre-rendering.");
+        }
 
-            UseShaders();
+        try
+        {
+            ShaderManager.UseShaders();
+            RendererManager.Run();
+        }
+        catch (Exception ex)
+        {
+            _logger.LogError(ex, "An error occurred during rendering.");
+        }
 
-            var activeRenderers = _renderers.Where(renderer => Settings.RendererFlags.HasFlag(renderer.RenderFlag))
-                                            .OrderBy(renderer => renderer.RenderFlag)
-                                            .ToList();
-
-            foreach (var renderer in activeRenderers)
-                renderer.Render().GetAwaiter().GetResult();
-
+        try
+        {
             AfterRender(frame);
+        }
+        catch (Exception ex)
+        {
+            _logger.LogError(ex, "An error occurred during post render.");
+        }
 
+        try
+        {
             _imGuiController?.Render();
         }
         catch (Exception ex)
         {
-            _logger.LogInformation("{Message}", ex.Message);
+            _logger.LogError(ex, "An error occurred while rendering ImGui interface.");
         }
-    }
-
-    private RendererBase[] CreateRenderers()
-    {
-        if (_registeredRenderers.Length > 0)
-            return _registeredRenderers;
-
-        var rendererTypes = AppDomain.CurrentDomain.GetAssemblies()
-            .SelectMany(assembly => assembly.GetTypes())
-            .Where(type => type.IsSubclassOf(typeof(RendererBase)) && !type.IsAbstract);
-
-        return [.. rendererTypes
-            .Select(type =>
-            {
-                var requiredArguments = new object[] { Camera, Settings, Scene };
-                return (RendererBase)Activator.CreateInstance(type, requiredArguments)!;
-            })];
     }
 
     /// <summary>
@@ -296,17 +293,10 @@ public class Window : SilkWindow
     private void ToggleWireFrame(bool useWireFrame)
         => _gl.PolygonMode(GLEnum.FrontAndBack, useWireFrame ? PolygonMode.Line : PolygonMode.Fill);
 
-    private List<Shader> _shaders = [];
-
-    private void UseShaders()
-    {
-        if (ShaderService.Instance.HasShadersToLoad)
-            _shaders = ShaderService.Instance.GetAll();
-
-        _shaders.ForEach(shader => shader.Use());
-    }
-
-    /// <inheritdoc />
+    /// <summary>
+    ///     Called when a window frame is rendered.
+    /// </summary>
+    /// <param name="frame">The frame information.</param>
     protected void OnUpdateFrame(Frame frame)
     {
         while (!_initialized)
@@ -317,91 +307,32 @@ public class Window : SilkWindow
         if (Settings.PrintFrameRate)
             _logger.LogInformation("FPS: {FrameRate}", frame.FrameRate);
 
-        // TODO: #21 Handle multiple mice?
-        var mouse = Input?.Mice[0];
-        if (mouse is not null)
-        {
-            Camera.UpdateMousePosition(mouse.Position);
-            OnHandleMouse?.Invoke(mouse);
-        }
-
-        var keyboard = Input?.Keyboards[0];
-        if (keyboard is not null)
-        {
-            if (keyboard.IsKeyPressed(Key.Escape))
-                CurrentWindow.Close();
-
-            OnHandleKeyboard?.Invoke(keyboard, frame.FrameTime);
-        }
-
-        if (Input is not null)
-            OnUpdate?.Invoke(frame.FrameTime, Input);
+        InputManager.Update(frame);
     }
 
-    // TODO: #21 Input system
-    private void AssignInputEvents()
-    {
-        if (Input is null)
-        {
-            _logger.LogInformation("Input is null. No input events will be assigned.");
-            return;
-        }
-
-        foreach (var keyboard in Input.Keyboards)
-          keyboard.KeyDown += KeyDown;
-
-        foreach (var mouse in Input.Mice)
-        {
-            mouse.Scroll += OnMouseWheel;
-            mouse.Click += OnMouseClick;
-            mouse.MouseDown += OnMouseDown;
-
-            if (IsFocused)
-                mouse.Cursor.CursorMode = CursorMode.Raw;
-        }
-    }
-
-    /// <inheritdoc />
-    protected void KeyDown(IKeyboard keyboard, Key key, int keyCode)
-    {
-        if (key == Key.Escape)
-            CurrentWindow.Close();
-    }
-
-    /// <inheritdoc />
-    protected void OnMouseWheel(IMouse mouse, ScrollWheel sw)
-    {
-        var direction = sw.Y switch
-        {
-            > 0 => MouseWheelScrollDirection.Up,
-            < 0 => MouseWheelScrollDirection.Down,
-            _ => throw new NotImplementedException()
-        };
-
-        HandleMouseWheel?.Invoke(direction, sw);
-        Camera.Fov -= sw.Y;
-    }
-
-    /// <inheritdoc />
-    protected void OnResize(Vector2D<int> size)
+    /// <summary>
+    ///     Called when the window is resized.
+    /// </summary>
+    /// <param name="size">The new size of the window.</param>
+    protected virtual void OnResize(Vector2D<int> size)
     {
         _gl.Viewport(size);
-        
+
         if (size != Vector2D<int>.Zero)
             Camera.AspectRatio = (float)size.X / size.Y;
     }
-
-    /// <inheritdoc />
-    protected override void OnMouseDown(IMouse mouse, MouseButton button)
-        => OnButtonMouseDown?.Invoke(mouse, button);
 
     /// <summary>
     ///     Sets the current scene.
     /// </summary>
     /// <param name="scene">The contents of the new scene.</param>
-    protected void SetScene(Scene scene)
+    protected virtual void SetScene(Scene scene)
     {
         // TODO: #92 Do we need to clear anything from e.g. the GPU when we change change the scene?
         Scene = scene;
     }
+
+    /// <inheritdoc cref="Matrix4x4.CreateOrthographicOffCenter" />
+    public Matrix4x4 CreateOrthographicOffCenter()
+        => Matrix4x4.CreateOrthographicOffCenter(Left, Right, Bottom, Top, -1, 1);
 }

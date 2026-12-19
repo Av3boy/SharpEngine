@@ -1,26 +1,25 @@
 ﻿using FluentAssertions;
-using NUnit.Framework;
-using ObjLoader.Loader.TypeParsers;
-using SharpEngine.Core.Components.Obsolete.ObjLoader.DataStore;
-using SharpEngine.Core.Components.Properties.Meshes.MeshData;
+using Xunit;
 
-namespace ObjLoader.Test.TypeParsers
+using SharpEngine.Core.Components.ObjLoader.DataStore;
+using SharpEngine.Core.Components.Properties.Meshes.MeshData;
+using SharpEngine.Core.ObjLoader.Loader.TypeParsers;
+
+namespace SharpEngine.Core.ObjLoader.Tests.TypeParsers
 {
-    [TestFixture]
     public class TextureParserTests
     {
-        private TextureDataStoreMock _textureDataStoreMock;
-        private TextureParser _textureParser;
+        private readonly TextureDataStoreMock _textureDataStoreMock;
+        private readonly TextureParser _textureParser;
 
-        [SetUp]
-        public void SetUp()
+        public TextureParserTests()
         {
             _textureDataStoreMock = new TextureDataStoreMock();
 
-            // _textureParser = new TextureParser(_textureDataStoreMock);
+            _textureParser = new TextureParser(_textureDataStoreMock);
         }
 
-        [Test]
+        [Fact]
         public void CanParse_returns_true_on_normal_line()
         {
             const string textureKeyword = "vt";
@@ -29,7 +28,7 @@ namespace ObjLoader.Test.TypeParsers
             canParse.Should().BeTrue();
         }
 
-        [Test]
+        [Fact]
         public void CanParse_returns_false_on_non_normal_line()
         {
             const string invalidKeyword = "vn";
@@ -38,7 +37,7 @@ namespace ObjLoader.Test.TypeParsers
             canParse.Should().BeFalse();
         }
 
-        [Test]
+        [Fact]
         public void Parses_normal_line_correctly()
         {
             const string textureLine = "0.500 -1.352";

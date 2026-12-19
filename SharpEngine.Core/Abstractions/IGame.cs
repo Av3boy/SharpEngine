@@ -1,8 +1,11 @@
-﻿using SharpEngine.Core.Entities.Views;
+using SharpEngine.Core.Entities.Views;
 using SharpEngine.Core.Entities.Views.Settings;
 using SharpEngine.Core.Enums;
-
+using SharpEngine.Core.Numerics;
+using SharpEngine.Core.Scenes;
+using SharpEngine.Core.Windowing;
 using Silk.NET.Input;
+using System;
 
 namespace SharpEngine.Core.Interfaces;
 
@@ -13,6 +16,39 @@ namespace SharpEngine.Core.Interfaces;
 public abstract class Game
 {
     /// <summary>
+    ///     Initializes a new instance of the <see cref="Game" />.
+    /// </summary>
+    /// <remarks>
+    ///     Sets up a default scene and camera.
+    /// </remarks>
+    public Game()
+    {
+        Scene = new Scene();
+        Camera = new(new Vector3(0), new DefaultViewSettings());
+    }
+
+    /// <summary>
+    ///     Initializes a new instance of the <see cref="Game" />.
+    /// </summary>
+    /// <remarks>
+    ///     Sets up a default camera.
+    /// </remarks>
+    public Game(Scene scene)
+    {
+        Scene = scene;
+        Camera = new(new Vector3(0), new DefaultViewSettings());
+    }
+
+    /// <summary>
+    ///     Initializes a new instance of the <see cref="Game" />.
+    /// </summary>
+    public Game(Scene scene, CameraView camera)
+    {
+        Scene = scene;
+        Camera = camera;
+    }
+
+    /// <summary>
     ///     Gets or sets the core settings of the game.
     /// </summary>
     public ISettings CoreSettings { get; init; } = new DefaultSettings();
@@ -22,6 +58,19 @@ public abstract class Game
     /// </summary>
     public CameraView Camera { get; set; } = CameraView.CreateDefault();
 
+    /// <summary>
+    ///     Gets or sets the scene loaded in the game.
+    /// </summary>
+    public Scene Scene { get; init; }
+
+    /// <summary>
+    ///     Gets the main window.
+    /// </summary>
+    public Window Window
+    {
+        get => field ?? throw new InvalidOperationException("The game window has not been assigned yet.");
+        set;
+    }
     /// <summary>
     ///     Executed when a mouse button is pressed.
     /// </summary>
@@ -56,4 +105,6 @@ public abstract class Game
     ///    Executed each frame.
     /// </summary>
     public virtual void Update(double deltaTime, IInputContext input) { }
+
+    public virtual void OnAfterRender(Frame frame) { }
 }
