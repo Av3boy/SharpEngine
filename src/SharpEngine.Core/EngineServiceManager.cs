@@ -15,7 +15,9 @@ namespace SharpEngine.Core;
 /// </summary>
 public class EngineServiceManager
 {
+    /// <summary>The list of registered engine handlers.</summary>
     public readonly List<EngineHandler> Handlers = [];
+    
     private readonly ILogger<EngineServiceManager> _logger;
 
     /// <summary>
@@ -31,15 +33,18 @@ public class EngineServiceManager
     ///     Registers a new engine handler and starts its operation.
     /// </summary>
     /// <param name="handler">The handler to register.</param>
-    public THandler RegisterHandler<THandler>(THandler handler) where THandler : EngineHandler
+    public void RegisterHandler<THandler>(THandler handler) where THandler : EngineHandler
     {
         _logger.LogDebug("Registering handler: '{Handler}'.", handler.GetType().Name);
         Handlers.Add(handler);
 
         _logger.LogDebug("Handler '{Handler}' registered successfully.", handler.GetType().Name);
-        return handler;
     }
 
+    /// <summary>
+    ///     Starts all engine handlers.
+    /// </summary>
+    /// <param name="source">The cancellation token source for the handlers.</param>
     public void StartHandlers(CancellationTokenSource source)
     {
         foreach (var engineHandler in Handlers)

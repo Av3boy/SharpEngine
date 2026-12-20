@@ -4,8 +4,6 @@ using System.Linq;
 
 using FluentAssertions;
 using Xunit;
-
-using SharpEngine.Core.Entities.Properties.Meshes;
 using SharpEngine.Core.ObjLoader.Loader.TypeParsers;
 using SharpEngine.Core.ObjLoader.Loaders.MaterialLoader;
 
@@ -13,6 +11,7 @@ using CoreObjLoader = SharpEngine.Core.ObjLoader.Loaders.ObjLoader.ObjLoader;
 using SharpEngine.Core.ObjLoader.Loader.Loaders;
 using Moq;
 using System.IO.Abstractions;
+using SharpEngine.Core.Components.Properties.Meshes;
 
 namespace SharpEngine.Core.ObjLoader.Tests.Loaders
 {

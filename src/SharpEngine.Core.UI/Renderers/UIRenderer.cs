@@ -2,13 +2,12 @@ using SharpEngine.Core.Entities.Views;
 using SharpEngine.Core.Interfaces;
 using SharpEngine.Core.Scenes;
 using SharpEngine.Core.Windowing;
+using SharpEngine.Core.UI.Entities;
+using SharpEngine.Core.Renderers;
+using SharpEngine.Telemetry;
 
 using Microsoft.Extensions.Logging;
 using Silk.NET.OpenGL;
-
-using SharpEngine.Telemetry;
-using SharpEngine.Core.UI.Entities;
-using SharpEngine.Core.Renderers;
 
 namespace SharpEngine.Core.UI.Renderers;
 
@@ -24,8 +23,8 @@ public class UIRenderer : RendererBase
     private GL _gl = null!;
 
     // Caching to avoid expensive per-frame scene traversals
-    private List<UIElement> _cachedUIElements = new();
-    private HashSet<UIElement> _initializedElements = new();
+    private List<UIElement> _cachedUIElements = [];
+    private readonly HashSet<UIElement> _initializedElements = [];
     private volatile bool _needsRefresh = false;
     private int _frameCounter = 0;
     private const int RefreshIntervalFrames = 30; // refresh cache every N frames
@@ -67,7 +66,10 @@ public class UIRenderer : RendererBase
             try
             {
                 node.OnInitialized(_gl);
-                _initializedElements.Add(node);
+                if (!_initializedElements.Add(node))
+                {
+                    _logger.LogWarning("UI element was already initialized: {Element}", node);
+                }
             }
             catch (Exception ex)
             {
@@ -100,7 +102,9 @@ public class UIRenderer : RendererBase
             try
             {
                 node.OnInitialized(_gl);
-                _initializedElements.Add(node);
+
+                if (!_initializedElements.Add(node))
+                    _logger.LogWarning("UI element was already initialized: {Element}", node);
             }
             catch (Exception ex)
             {
@@ -110,7 +114,10 @@ public class UIRenderer : RendererBase
 
         // Remove references to removed elements
         foreach (var node in removed)
-            _initializedElements.Remove(node);
+        {
+            if (!_initializedElements.Remove(node))
+                _logger.LogWarning("UI element was not initialized: {Element}", node);
+        }
 
         try
         {

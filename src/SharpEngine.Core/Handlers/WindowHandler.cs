@@ -29,14 +29,14 @@ namespace SharpEngine.Core.Handlers;
 /// </remarks>
 public class WindowHandler : EngineHandler
 {
-    private readonly List<SilkWindow> _windows = [];
+    private readonly List<Window> _windows = [];
     private readonly List<IInputContext> _inputContexts = [];
-    private readonly ConcurrentQueue<SilkWindow> _windowQueue = [];
+    private readonly ConcurrentQueue<Window> _windowQueue = [];
 
     /// <summary>
     ///     Gets the main window registered with this handler, if any.
     /// </summary>
-    public SilkWindow? MainWindow { get; private set; }
+    public Window? MainWindow { get; private set; }
 
     /// <summary>
     ///     Initializes a new instance of the <see cref="WindowHandler"/>
@@ -68,7 +68,7 @@ public class WindowHandler : EngineHandler
         foreach (var window in _windows)
             window.Close();
 
-        await StopAsync();
+        await StopAsync(token);
     }
 
     /// <summary>
@@ -91,7 +91,9 @@ public class WindowHandler : EngineHandler
         window.DoUpdate();
         window.DoRender();
 
-        if (window.IsClosing)
+        // TODO: When the last window is closed, the engine should be notified to stop running.
+        // It is not currently working.
+        if (window.CurrentWindow?.IsClosing ?? false)
         {
             window.Reset();
             window.Dispose();
@@ -100,7 +102,7 @@ public class WindowHandler : EngineHandler
             i--; // Adjust the index to account for the removed item
 
             if (_windows.Count == 0)
-                _cancellationTokenSource.Cancel();
+                _cancellationTokenSource?.Cancel();
         }
     }
 
@@ -110,7 +112,7 @@ public class WindowHandler : EngineHandler
     /// </summary>
     private void DequeueWindows()
     {
-        if (_cancellationTokenSource.IsCancellationRequested)
+        if (_cancellationTokenSource?.IsCancellationRequested ?? true)
             return;
 
         while (_windowQueue.TryDequeue(out var window))
@@ -128,7 +130,7 @@ public class WindowHandler : EngineHandler
     /// </summary>
     /// <param name="window">The window instance to register.</param>
     /// <param name="isMain">Whether this window should be considered the main window.</param>
-    public void AddWindow(SilkWindow window, bool isMain = false)
+    public void AddWindow(Window window, bool isMain = false)
     {
         ArgumentNullException.ThrowIfNull(window, nameof(window));
 

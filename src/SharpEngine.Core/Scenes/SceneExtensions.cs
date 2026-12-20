@@ -1,11 +1,13 @@
 ﻿using System;
 using System.Collections.Generic;
 using System.Linq;
-using System.Text;
 using System.Threading.Tasks;
 
 namespace SharpEngine.Core.Scenes;
 
+/// <summary>
+///     Contains extensions for the <see cref="SceneNode"/> class.
+/// </summary>
 public static class SceneExtensions
 {
     /// <summary>
@@ -13,11 +15,8 @@ public static class SceneExtensions
     /// </summary>
     /// <typeparam name="T">The type of the objects to be retrieved.</typeparam>
     /// <returns>All the game objects in the current scene.</returns>
-    public static List<T> GetObjectsOfType<T>(this SceneNode root)
-    {
-        // Existing API kept for compatibility. Internally uses the iterator implementation.
-        return root.GetObjectsOfTypeEnumerable<T>().ToList();
-    }
+    [Obsolete("Existing API kept for compatibility. Internally uses the iterator implementation.")]
+    public static List<T> GetObjectsOfType<T>(this SceneNode root) => [.. root.GetObjectsOfTypeEnumerable<T>()];
 
     /// <summary>
     ///     Iterates over the scene tree and yields objects of type <typeparamref name="T"/>.

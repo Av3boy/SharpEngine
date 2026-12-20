@@ -1,19 +1,22 @@
 using Microsoft.Extensions.DependencyInjection;
 using SharpEngine.Core.Handlers;
-using System;
-using System.Collections.Generic;
 
 namespace SharpEngine.Core.DependencyInjection;
 
-public interface IHandlerRegistration
-{
-    void Apply(IServiceProvider serviceProvider, Engine engine);
-}
-
+/// <summary>
+///     Builds the registration of an engine handler.
+/// </summary>
+/// <remarks>The handler must derive from EngineHandler.</remarks>
+/// <typeparam name="THandler">The type of the engine handler.</typeparam>
 public sealed class HandlerRegistrationBuilder<THandler> : IHandlerRegistration where THandler : class
 {
     private readonly List<Action<IServiceProvider, THandler, Engine>> _configurations = [];
 
+    /// <summary>
+    ///     Adds a configuration action for the handler.
+    /// </summary>
+    /// <param name="configure">The action that configures the handler with the service provider and engine.</param>
+    /// <returns>The current handler registration builder.</returns>
     public HandlerRegistrationBuilder<THandler> Configure(Action<IServiceProvider, THandler, Engine> configure)
     {
         ArgumentNullException.ThrowIfNull(configure);
@@ -22,6 +25,7 @@ public sealed class HandlerRegistrationBuilder<THandler> : IHandlerRegistration 
         return this;
     }
 
+    /// <inheritdoc />
     public void Apply(IServiceProvider serviceProvider, Engine engine)
     {
         var handler = serviceProvider.GetRequiredService<THandler>();

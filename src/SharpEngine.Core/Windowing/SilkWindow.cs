@@ -24,6 +24,28 @@ internal sealed class WindowNotInitializedException : Exception
     public WindowNotInitializedException(string message) : base(message) { }
 }
 
+internal sealed class WindowAlreadyInitializedException : Exception
+{
+    public WindowAlreadyInitializedException(SilkWindow window) : base($"Window '{window.Title}' already initialized.") { }
+    public WindowAlreadyInitializedException(string message) : base(message) { }
+}
+
+internal static class CurrentWindowExtensions
+{
+    public static void RunIfWindowInitialized(this SilkWindow window, Action action)
+    {
+        if (window.CurrentWindow is null)
+            throw new WindowNotInitializedException(window);
+        action();
+    }
+    public static T RunIfWindowInitialized<T>(this SilkWindow window, Func<T> func)
+    {
+        if (window.CurrentWindow is null)
+            throw new WindowNotInitializedException(window);
+        return func();
+    }
+}
+
 /// <summary>
 ///     Represents an abstraction for the <see cref="IWindow"/> interface.
 /// </summary>
@@ -33,20 +55,20 @@ internal sealed class WindowNotInitializedException : Exception
 public abstract class SilkWindow : IWindow
 {
     /// <inheritdoc />
-    public virtual IWindowHost? Parent => CurrentWindow.Parent;
+    public virtual IWindowHost? Parent => CurrentWindow!.Parent;
 
     /// <inheritdoc />
     public IMonitor? Monitor
     {
-        get => CurrentWindow.Monitor;
-        set => CurrentWindow.Monitor = value;
+        get => CurrentWindow!.Monitor;
+        set => CurrentWindow!.Monitor = value;
     }
 
     /// <inheritdoc cref="IWindow.IsClosing" />
     public bool IsClosing
     { 
-        get => CurrentWindow.IsClosing;
-        set => CurrentWindow.IsClosing = value;
+        get => CurrentWindow!.IsClosing;
+        set => CurrentWindow!.IsClosing = value;
     }
 
     /// <summary>
@@ -54,30 +76,33 @@ public abstract class SilkWindow : IWindow
     /// </summary>
     public IViewSettings Settings { get; protected set; } = ViewSettings.Default;
 
-    public Silk.NET.Maths.Vector4D<float> BackgroundColor { get; set; } = new Silk.NET.Maths.Vector4D<float>(0.2f, 0.3f, 0.3f, 1.0f);
+    /// <summary>
+    /// Gets or sets the background color.
+    /// </summary>
+    public Vector4D<float> BackgroundColor { get; set; } = new Vector4D<float>(0.2f, 0.3f, 0.3f, 1.0f);
 
     /// <inheritdoc />
-    public virtual Rectangle<int> BorderSize => CurrentWindow.BorderSize;
+    public virtual Rectangle<int> BorderSize => CurrentWindow!.BorderSize;
 
     /// <inheritdoc />
     public bool IsVisible
     {
-        get => CurrentWindow.IsVisible;
-        set => CurrentWindow.IsVisible = value;
+        get => CurrentWindow!.IsVisible;
+        set => CurrentWindow!.IsVisible = value;
     }
 
     /// <inheritdoc />
     public Vector2D<int> Position
     {
-        get => CurrentWindow.Position;
-        set => CurrentWindow.Position = value;
+        get => CurrentWindow!.Position;
+        set => CurrentWindow!.Position = value;
     }
 
     /// <inheritdoc />
     public Vector2D<int> Size
     {
-        get => CurrentWindow.Size;
-        set => CurrentWindow.Size = value;
+        get => CurrentWindow!.Size;
+        set => CurrentWindow!.Size = value;
     }
 
     /// <summary>Gets the width of the window in pixels.</summary>
@@ -88,15 +113,18 @@ public abstract class SilkWindow : IWindow
     /// <remarks>Use <see cref="Size"/> to change the window size.</remarks>
     public int Height => Size.Y;
 
+    /// <summary>Gets the distance of the window's origin (0, 0) from the top in pixels.</summary>
     public float Top => Height / 2f;
 
+    /// <summary>Gets the distance of the window's origin (0, 0) from the bottom in pixels.</summary>
     public float Bottom => -(Height / 2f);
 
+    /// <summary>Gets the distance of the window's origin (0, 0) from the left in pixels.</summary>
     public float Left => -(Width / 2f);
 
+    /// <summary>Gets the distance of the window's origin (0, 0) from the right in pixels.</summary>
     public float Right => Width / 2f;
 
-    // TODO: This doesn't seem to work
     /// <inheritdoc />
     public string Title
     {
@@ -111,121 +139,122 @@ public abstract class SilkWindow : IWindow
         }
     }
 
+    /// <summary>Gets or sets the path to the window icon.</summary>
     public string IconPath { get; set; } = "_Resources/icon.png";
 
     /// <inheritdoc />
     public WindowState WindowState
     {
-        get => CurrentWindow.WindowState;
-        set => CurrentWindow.WindowState = value;
+        get => CurrentWindow!.WindowState;
+        set => CurrentWindow!.WindowState = value;
     }
 
     /// <inheritdoc />
     public WindowBorder WindowBorder
     {
-        get => CurrentWindow.WindowBorder;
-        set => CurrentWindow.WindowBorder = value;
+        get => CurrentWindow!.WindowBorder;
+        set => CurrentWindow!.WindowBorder = value;
     }
 
     /// <inheritdoc />
-    public bool TransparentFramebuffer => CurrentWindow.TransparentFramebuffer;
+    public bool TransparentFramebuffer => CurrentWindow!.TransparentFramebuffer;
 
     /// <inheritdoc />
     public bool TopMost
     {
-        get => CurrentWindow.TopMost;
-        set => CurrentWindow.TopMost = value;
+        get => CurrentWindow!.TopMost;
+        set => CurrentWindow!.TopMost = value;
     }
 
     /// <inheritdoc />
-    public IGLContext? SharedContext => CurrentWindow.SharedContext;
+    public IGLContext? SharedContext => CurrentWindow!.SharedContext;
 
     /// <inheritdoc />
-    public string? WindowClass => CurrentWindow.WindowClass;
+    public string? WindowClass => CurrentWindow!.WindowClass;
 
     /// <inheritdoc />
-    public nint Handle => CurrentWindow.Handle;
+    public nint Handle => CurrentWindow!.Handle;
 
     /// <inheritdoc />
-    public double Time => CurrentWindow.Time;
+    public double Time => CurrentWindow!.Time;
 
     /// <inheritdoc />
-    public Vector2D<int> FramebufferSize => CurrentWindow.FramebufferSize;
+    public Vector2D<int> FramebufferSize => CurrentWindow!.FramebufferSize;
 
     /// <inheritdoc />
-    public bool IsInitialized => CurrentWindow.IsInitialized;
+    public bool IsInitialized => CurrentWindow?.IsInitialized ?? false;
 
     /// <inheritdoc />
     public bool ShouldSwapAutomatically
     {
-        get => CurrentWindow.ShouldSwapAutomatically;
-        set => CurrentWindow.ShouldSwapAutomatically = value;
+        get => CurrentWindow!.ShouldSwapAutomatically;
+        set => CurrentWindow!.ShouldSwapAutomatically = value;
     }
 
     /// <inheritdoc />
     public bool IsEventDriven
     {
-        get => CurrentWindow.ShouldSwapAutomatically;
-        set => CurrentWindow.ShouldSwapAutomatically = value;
+        get => CurrentWindow!.ShouldSwapAutomatically;
+        set => CurrentWindow!.ShouldSwapAutomatically = value;
     }
 
     /// <inheritdoc />
     public bool IsContextControlDisabled
     {
-        get => CurrentWindow.ShouldSwapAutomatically;
-        set => CurrentWindow.ShouldSwapAutomatically = value;
+        get => CurrentWindow!.ShouldSwapAutomatically;
+        set => CurrentWindow!.ShouldSwapAutomatically = value;
     }
 
     /// <inheritdoc />
     public double FramesPerSecond
     {
-        get => CurrentWindow.FramesPerSecond;
-        set => CurrentWindow.FramesPerSecond = value;
+        get => CurrentWindow!.FramesPerSecond;
+        set => CurrentWindow!.FramesPerSecond = value;
     }
 
     /// <inheritdoc />
     public double UpdatesPerSecond
     {
-        get => CurrentWindow.UpdatesPerSecond;
-        set => CurrentWindow.UpdatesPerSecond = value;
+        get => CurrentWindow!.UpdatesPerSecond;
+        set => CurrentWindow!.UpdatesPerSecond = value;
     }
 
     /// <inheritdoc />
-    public GraphicsAPI API => CurrentWindow.API;
+    public GraphicsAPI API => CurrentWindow!.API;
 
     /// <inheritdoc />
     public bool VSync
     {
-        get => CurrentWindow.ShouldSwapAutomatically;
-        set => CurrentWindow.ShouldSwapAutomatically = value;
+        get => CurrentWindow!.ShouldSwapAutomatically;
+        set => CurrentWindow!.ShouldSwapAutomatically = value;
     }
 
     /// <summary>Gets a value indicating whether the window is focused.</summary>
     public bool IsFocused { get; }
 
     /// <inheritdoc />
-    public VideoMode VideoMode => CurrentWindow.VideoMode;
+    public VideoMode VideoMode => CurrentWindow!.VideoMode;
 
     /// <inheritdoc />
-    public int? PreferredDepthBufferBits => CurrentWindow.PreferredDepthBufferBits;
+    public int? PreferredDepthBufferBits => CurrentWindow!.PreferredDepthBufferBits;
 
     /// <inheritdoc />
-    public int? PreferredStencilBufferBits => CurrentWindow.PreferredStencilBufferBits;
+    public int? PreferredStencilBufferBits => CurrentWindow!.PreferredStencilBufferBits;
 
     /// <inheritdoc />
-    public Vector4D<int>? PreferredBitDepth => CurrentWindow.PreferredBitDepth;
+    public Vector4D<int>? PreferredBitDepth => CurrentWindow!.PreferredBitDepth;
 
     /// <inheritdoc />
-    public int? Samples => CurrentWindow.Samples;
+    public int? Samples => CurrentWindow!.Samples;
 
     /// <inheritdoc />
-    public IGLContext? GLContext => CurrentWindow.GLContext;
+    public IGLContext? GLContext => CurrentWindow!.GLContext;
 
     /// <inheritdoc />
-    public IVkSurface? VkSurface => CurrentWindow.VkSurface;
+    public IVkSurface? VkSurface => CurrentWindow!.VkSurface;
 
     /// <inheritdoc />
-    public INativeWindow? Native => CurrentWindow.Native;
+    public INativeWindow? Native => CurrentWindow!.Native;
 
     /// <inheritdoc />
 
@@ -260,24 +289,30 @@ public abstract class SilkWindow : IWindow
 
     /// <summary>Raised after the scene has been rendered.</summary>
     public event Action<Frame>? OnAfterRender;
+
+    /// <summary>Raised before the scene is rendered.</summary>
     public event Action<Frame>? OnPreRender;
 
     /// <summary>An event executed when the window has loaded.</summary>
     public event Action? OnLoaded;
 
     /// <inheritdoc />
-    public virtual void Close() => CurrentWindow.Close();
+    public virtual void Close() => CurrentWindow!.Close();
 
     /// <inheritdoc />
-    public virtual void ContinueEvents() => CurrentWindow.ContinueEvents();
+    public virtual void ContinueEvents() => CurrentWindow!.ContinueEvents();
 
-    private IWindow? _currentWindow;
-    
     /// <summary>Gets or sets the current window.</summary>
     public IWindow? CurrentWindow
     {
-        get => _currentWindow; // ?? throw new WindowNotInitializedException(this);
-        set => _currentWindow = value;
+        get; 
+        set 
+        {
+            if (IsInitialized)
+                throw new WindowAlreadyInitializedException(Title);
+
+            field = value;
+        }
     }
 
     /// <inheritdoc />
@@ -285,7 +320,7 @@ public abstract class SilkWindow : IWindow
     public IWindow CreateWindow(WindowOptions opts)
     {
         if (CurrentWindow is not null)
-            throw new InvalidOperationException("Window already created for this instance.");
+            throw new WindowAlreadyInitializedException(Title);
 
         CurrentWindow = Silk.NET.Windowing.Window.Create(opts);
         return CurrentWindow;
@@ -311,45 +346,48 @@ public abstract class SilkWindow : IWindow
     }
 
     /// <inheritdoc />
-    public virtual void DoEvents() => CurrentWindow.DoEvents();
+    public virtual void DoEvents() 
+        => CurrentWindow!.DoEvents();
 
     /// <inheritdoc />
-    public virtual void DoRender() => CurrentWindow.DoRender();
+    public virtual void DoRender() 
+        => CurrentWindow!.DoRender();
 
     /// <inheritdoc />
-    public virtual void DoUpdate() => CurrentWindow.DoUpdate();
+    public virtual void DoUpdate() 
+        => CurrentWindow!.DoUpdate();
 
     /// <inheritdoc />
-    public virtual void Focus() => CurrentWindow.Focus();
+    public virtual void Focus() => CurrentWindow!.Focus();
 
     /// <inheritdoc />
-    public virtual void Initialize() => CurrentWindow.Initialize();
+    public virtual void Initialize() => CurrentWindow!.Initialize();
 
     /// <inheritdoc />
-    public virtual object Invoke(Delegate d, params object[] args) => CurrentWindow.Invoke(d, args);
+    public virtual object Invoke(Delegate d, params object[] args) => CurrentWindow!.Invoke(d, args);
 
     /// <inheritdoc />
-    public virtual Vector2D<int> PointToClient(Vector2D<int> point) => CurrentWindow.PointToClient(point);
+    public virtual Vector2D<int> PointToClient(Vector2D<int> point) => CurrentWindow!.PointToClient(point);
 
     /// <inheritdoc />
-    public virtual Vector2D<int> PointToFramebuffer(Vector2D<int> point) => CurrentWindow.PointToFramebuffer(point);
+    public virtual Vector2D<int> PointToFramebuffer(Vector2D<int> point) => CurrentWindow!.PointToFramebuffer(point);
 
     /// <inheritdoc />
-    public virtual Vector2D<int> PointToScreen(Vector2D<int> point) => CurrentWindow.PointToScreen(point);
+    public virtual Vector2D<int> PointToScreen(Vector2D<int> point) => CurrentWindow!.PointToScreen(point);
 
     /// <inheritdoc />
-    public virtual void Reset() => CurrentWindow.Reset();
+    public virtual void Reset() => CurrentWindow!.Reset();
 
     /// <summary>
     ///     Starts the window.
     /// </summary>
-    public void Run() => CurrentWindow.Run();
+    public void Run() => CurrentWindow!.Run();
 
     /// <inheritdoc />
     public virtual void Run(Action onFrame) => onFrame();
 
     /// <inheritdoc />
-    public virtual void SetWindowIcon(ReadOnlySpan<RawImage> icons) => CurrentWindow.SetWindowIcon(icons);
+    public virtual void SetWindowIcon(ReadOnlySpan<RawImage> icons) => CurrentWindow!.SetWindowIcon(icons);
 
     /// <summary>
     ///     Sets the window icon.
@@ -372,10 +410,7 @@ public abstract class SilkWindow : IWindow
 
     /// <summary>Loads the resources needed to display any objects within the scene / editor.</summary>
     /// <remarks>Called when the window is initialized.</remarks>
-    public virtual void OnLoad()
-    {
-        OnLoaded?.Invoke();
-    }
+    public virtual void OnLoad() => OnLoaded?.Invoke();
 
     /// <summary>
     ///     Handles operations needed to be executed after the renderers are finished.

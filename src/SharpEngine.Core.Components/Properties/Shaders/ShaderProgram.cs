@@ -1,17 +1,23 @@
 ﻿using Microsoft.Extensions.Logging;
+using SharpEngine.Core.Shaders;
 using SharpEngine.Telemetry;
 using Silk.NET.OpenGL;
 using System.Text.RegularExpressions;
 
-namespace SharpEngine.Core.Shaders;
+namespace SharpEngine.Core.Components.Properties.Shaders;
 
+/// <summary>
+///     Provides a base class for managing OpenGL shader programs.
+/// </summary>
 public abstract class ShaderProgram : IDisposable
 {
-    protected readonly ILogger<ShaderProgram> _logger;
+    /// <summary>Provides logging functionality for the shader program.</summary>
+    protected readonly ILogger<ShaderProgram> Logger;
 
+    /// <summary>Provides access to the OpenGL API.</summary>
     protected readonly GL GL;
 
-    protected Dictionary<string, int> _uniformLocations = [];
+    private Dictionary<string, int> _uniformLocations = [];
     private bool disposedValue;
 
     /// <summary>Gets the handle to the shader program.</summary>
@@ -31,27 +37,33 @@ public abstract class ShaderProgram : IDisposable
     /// </returns>
     public virtual bool SetAttributes(GL gl) => true;
 
+    /// <summary>
+    /// Initializes a new instance of the ShaderProgram class.
+    /// </summary>
+    /// <param name="gl">The OpenGL context used by the shader program.</param>
     protected ShaderProgram(GL gl)
     {
         GL = gl;
-        _logger = LoggingExtensions.CreateLogger<ShaderProgram>();
+        Logger = LoggingExtensions.CreateLogger<ShaderProgram>();
     }
 
     /// <summary>
     ///     Initializes and compiles vertex and fragment shaders into a shader program.
     /// </summary>
+    /// <param name="vertPath">The file path to the vertex shader.</param>
+    /// <param name="fragPath">The file path to the fragment shader.</param>
     protected void Initialize(string vertPath, string fragPath)
     {
         // Load and compile shader
         if (!LoadShader(ShaderType.VertexShader, vertPath, out uint vertexShader))
         {
-            _logger.LogError("Unable to load vertex shader.");
+            Logger.LogError("Unable to load vertex shader from {Path}", vertPath);
             return;
         }
 
         if (!LoadShader(ShaderType.FragmentShader, fragPath, out uint fragmentShader))
         {
-            _logger.LogError("Unable to load fragment shader.");
+            Logger.LogError("Unable to load fragment shader from {Path}", fragPath);
             return;
         }
         // These two shaders must then be merged into a shader program, which can then be used by OpenGL.
@@ -75,7 +87,7 @@ public abstract class ShaderProgram : IDisposable
 
         if (!shaderLinked)
         {
-            _logger.LogInformation("Unable to link shader program.");
+            Logger.LogInformation("Unable to link shader program.");
             return;
         }
 
@@ -87,7 +99,11 @@ public abstract class ShaderProgram : IDisposable
         Vao = GL.GenVertexArray();
         GL.BindVertexArray(Vao);
 
-        SetAttributes(GL);
+        if (!SetAttributes(GL))
+        {
+            Logger.LogInformation("Unable to set shader attributes.");
+            return;
+        }
 
         return;
     }
@@ -96,7 +112,7 @@ public abstract class ShaderProgram : IDisposable
     {
         if (!File.Exists(shaderPath))
         {
-            _logger.LogInformation("Shader file not found: {Path}", shaderPath);
+            Logger.LogInformation("Shader file not found: {Path}", shaderPath);
 
             shaderProgram = 0;
             return false;
@@ -111,7 +127,7 @@ public abstract class ShaderProgram : IDisposable
 
         if (!CompileShader(shaderProgram))
         {
-            _logger.LogInformation("Unable to load {Type} shader from '{Path}'.", shaderType, shaderPath);
+            Logger.LogInformation("Unable to load {Type} shader from '{Path}'.", shaderType, shaderPath);
             return false;
         }
 
@@ -163,7 +179,7 @@ public abstract class ShaderProgram : IDisposable
         {
             // We can use `GL.GetShaderInfoLog(shader)` to get information about the error.
             var infoLog = GL.GetShaderInfoLog(shaderProgram);
-            _logger.LogError("Error occurred whilst compiling Shader({Shader}).\n\n{Log}", shaderProgram, infoLog);
+            Logger.LogError("Error occurred whilst compiling Shader({Shader}).\n\n{Log}", shaderProgram, infoLog);
 
             return false;
         }
@@ -179,7 +195,7 @@ public abstract class ShaderProgram : IDisposable
         if (statusCode != (int)GLEnum.True)
         {
             string infoLog = GL.GetProgramInfoLog(program);
-            _logger.LogError("Error occurred whilst linking Program({Program}): {Info}", program, infoLog);
+            Logger.LogError("Error occurred whilst linking Program({Program}): {Info}", program, infoLog);
 
             return false;
         }
@@ -204,7 +220,7 @@ public abstract class ShaderProgram : IDisposable
         location = GL.GetAttribLocation(Handle, attribName);
         if (location == ShaderAttributes.AttributeLocationNotFound)
         {
-            _logger.LogWarning("Attribute '{Attribute}' not found in shader program.", attribName);
+            Logger.LogWarning("Attribute '{Attribute}' not found in shader program.", attribName);
             return false;
         }
 

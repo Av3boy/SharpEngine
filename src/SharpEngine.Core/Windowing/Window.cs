@@ -1,13 +1,11 @@
 using SharpEngine.Core.Entities.Views;
 using SharpEngine.Core.Entities.Views.Settings;
-using SharpEngine.Core.Enums;
 using SharpEngine.Core.Renderers;
 using SharpEngine.Core.Scenes;
-using SharpEngine.Core.Shaders;
-using SharpEngine.Core.Interfaces;
-using Shader = SharpEngine.Core.Shaders.Shader;
-
-using SharpEngine.Shared.Dto;
+using SharpEngine.Telemetry;
+using SharpEngine.IO.Extensions;
+using SharpEngine.Core.Abstractions;
+using Vector3 = SharpEngine.Core.Numerics.Vector3;
 
 using Microsoft.Extensions.Logging;
 
@@ -16,15 +14,10 @@ using Silk.NET.Maths;
 using Silk.NET.OpenGL;
 using Silk.NET.OpenGL.Extensions.ImGui;
 using Silk.NET.Windowing;
-using MouseButton = Silk.NET.Input.MouseButton;
 
 using System;
 using System.Collections.Generic;
-using System.Linq;
 using System.Numerics;
-using SharpEngine.Telemetry;
-using Vector3 = SharpEngine.Core.Numerics.Vector3;
-using SharpEngine.IO.Extensions;
 
 namespace SharpEngine.Core.Windowing;
 
@@ -33,7 +26,6 @@ namespace SharpEngine.Core.Windowing;
 /// </summary>
 public class Window : SilkWindow
 {
-    private bool _windowInitialized;
     private bool _initialized;
     private readonly ILogger<Window> _logger;
     
@@ -59,7 +51,7 @@ public class Window : SilkWindow
     /// </summary>
     protected Scene Scene { get; private set; }
 
-    private GL _gl;
+    private GL? _gl;
     private static GL? _sharedGl;
 
     /// <summary>
@@ -76,7 +68,7 @@ public class Window : SilkWindow
     ///     Gets the current OpenGL context.
     /// </summary>
     /// <returns>The OpenGL context for this window.</returns>
-    public GL GetGL() => _gl;
+    public GL GetGL() => _gl ?? throw new InvalidOperationException($"No OpenGL context could be found for window '{Title}'.");
 
     /// <summary>
     ///     Initializes a new instance of <see cref="Window"/>.
@@ -146,8 +138,8 @@ public class Window : SilkWindow
     /// <inheritdoc />
     public override void Initialize()
     {
-        if (_initialized)
-            return;
+        if (IsInitialized)
+            throw new WindowAlreadyInitializedException(Title);
 
         CurrentWindow = CreateWindow(Settings.WindowOptions);
         CurrentWindow.Update += deltaTime => OnUpdateFrame(new Frame(deltaTime));
@@ -155,8 +147,6 @@ public class Window : SilkWindow
         CurrentWindow.Resize += OnResize;
         CurrentWindow.Load += OnLoad;
         CurrentWindow.Closing += OnClosing;
-
-        _windowInitialized = true;
 
         // Ensure the underlying native window is created and initialized.
         // SilkWindow.Initialize calls CurrentWindow.Initialize(); call it here to
@@ -167,8 +157,8 @@ public class Window : SilkWindow
     /// <inheritdoc />
     public override void Run(Action onFrame)
     {
-        if (!_windowInitialized)
-            throw new InvalidOperationException("Window not been initialized for this instance. Try calling 'window.Initialize()' first.");
+        if (!IsInitialized)
+            throw new WindowNotInitializedException(this);
 
         try
         {
@@ -184,20 +174,21 @@ public class Window : SilkWindow
     /// <inheritdoc />
     public override void OnLoad()
     {
-        ArgumentNullException.ThrowIfNull(CurrentWindow);
+        if (!IsInitialized)
+            throw new WindowNotInitializedException(this);
 
         try
         {
             SetGL();
 
-            var context = CurrentWindow.CreateInput();
+            var context = CurrentWindow!.CreateInput();
             InputManager.Set(context);
 
-            CurrentWindow.MakeCurrent();
+            CurrentWindow!.MakeCurrent();
 
             SetWindowIcon(PathExtensions.GetAssemblyPath(IconPath));
 
-            _gl.ClearColor(BackgroundColor.X, BackgroundColor.Y, BackgroundColor.Z, BackgroundColor.W);
+            GetGL().ClearColor(BackgroundColor.X, BackgroundColor.Y, BackgroundColor.Z, BackgroundColor.W);
 
             _renderers = RendererManager.CreateRenderers(Camera, Scene);
 
@@ -207,7 +198,7 @@ public class Window : SilkWindow
                 renderer.Initialize();
             }
 
-            _imGuiController = new ImGuiController(_gl, CurrentWindow, InputManager.Context);
+            _imGuiController = new ImGuiController(GetGL(), CurrentWindow, InputManager.Context);
 
             _initialized = true;
         }
@@ -236,8 +227,8 @@ public class Window : SilkWindow
     /// <param name="frame">Contains information about the previous frame.</param>
     protected void RenderFrame(Frame frame)
     {
-        if (!_initialized || CurrentWindow == null)
-            throw new InvalidOperationException("Window has not been initialized. Call Initialize() before rendering.");
+        if (!IsInitialized)
+            throw new WindowNotInitializedException(this);
 
         try
         {
@@ -248,7 +239,7 @@ public class Window : SilkWindow
 
             _imGuiController?.Update((float)frame.FrameTime);
 
-            _gl.Clear(ClearBufferMask.ColorBufferBit | ClearBufferMask.DepthBufferBit);
+            GetGL().Clear(ClearBufferMask.ColorBufferBit | ClearBufferMask.DepthBufferBit);
 
             ToggleWireFrame(Settings.UseWireFrame);
         }
@@ -291,7 +282,7 @@ public class Window : SilkWindow
     /// </summary>
     /// <param name="useWireFrame">Determines whether objects should be rendered in wireframe.</param>
     private void ToggleWireFrame(bool useWireFrame)
-        => _gl.PolygonMode(GLEnum.FrontAndBack, useWireFrame ? PolygonMode.Line : PolygonMode.Fill);
+        => GetGL().PolygonMode(GLEnum.FrontAndBack, useWireFrame ? PolygonMode.Line : PolygonMode.Fill);
 
     /// <summary>
     ///     Called when a window frame is rendered.
@@ -316,7 +307,7 @@ public class Window : SilkWindow
     /// <param name="size">The new size of the window.</param>
     protected virtual void OnResize(Vector2D<int> size)
     {
-        _gl.Viewport(size);
+        GetGL().Viewport(size);
 
         if (size != Vector2D<int>.Zero)
             Camera.AspectRatio = (float)size.X / size.Y;
@@ -327,10 +318,7 @@ public class Window : SilkWindow
     /// </summary>
     /// <param name="scene">The contents of the new scene.</param>
     protected virtual void SetScene(Scene scene)
-    {
-        // TODO: #92 Do we need to clear anything from e.g. the GPU when we change change the scene?
-        Scene = scene;
-    }
+        => Scene = scene;
 
     /// <inheritdoc cref="Matrix4x4.CreateOrthographicOffCenter" />
     public Matrix4x4 CreateOrthographicOffCenter()

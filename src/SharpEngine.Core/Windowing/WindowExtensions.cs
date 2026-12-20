@@ -1,5 +1,8 @@
 namespace SharpEngine.Core.Windowing;
 
+/// <summary>
+///     Provides extension methods for window operations.
+/// </summary>
 public static class WindowExtensions
 {
     /// <summary>

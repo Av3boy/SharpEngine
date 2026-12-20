@@ -1,4 +1,4 @@
-﻿using SharpEngine.Core.Interfaces;
+﻿using SharpEngine.Core.Abstractions;
 using SharpEngine.Core.Windowing;
 
 namespace Minimal;

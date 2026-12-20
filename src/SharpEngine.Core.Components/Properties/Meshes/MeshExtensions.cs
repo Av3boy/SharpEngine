@@ -1,4 +1,6 @@
-﻿namespace SharpEngine.Core.Entities.Properties.Meshes;
+﻿using SharpEngine.Core.Components.Properties.Meshes;
+
+namespace SharpEngine.Core.Entities.Properties.Meshes;
 
 /// <summary>
 ///     Contains extension methods for handling meshes.

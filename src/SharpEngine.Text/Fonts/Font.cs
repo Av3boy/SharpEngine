@@ -2,7 +2,7 @@ using Microsoft.Extensions.Logging;
 using System;
 using System.IO.Abstractions;
 
-namespace SharpEngine.Text.Fonts;
+namespace SharpEngine.Core.UI.Text.Fonts;
 
 /// <summary>
 ///     Lightweight representation of a font file. Detailed glyph parsing is handled by later milestones.
@@ -33,8 +33,19 @@ public class Font
     private readonly IFileSystem _fileSystem;
     private readonly ILogger<Font> _logger;
 
+    /// <summary>
+    ///     Initializes a new instance of the Font class from the specified font file.
+    /// </summary>
+    /// <param name="filePath">The path to the font file.</param>
     public Font(string filePath) : this(filePath, new FileSystem(), new LoggerFactory().CreateLogger<Font>()) { }
 
+    /// <summary>
+    ///     Initializes a font by loading its file and determining its name and font family.
+    /// </summary>
+    /// <param name="filePath">The path of the font file.</param>
+    /// <param name="fileSystem">The file system used to resolve font file information.</param>
+    /// <param name="logger">The logger used by the font instance.</param>
+    /// <exception cref="ArgumentNullException">Thrown when filePath is null or whitespace, or fileSystem or logger is null.</exception>
     public Font(string filePath, IFileSystem fileSystem, ILogger<Font> logger)
     {
         _fileSystem = fileSystem ?? throw new ArgumentNullException(nameof(fileSystem));
@@ -47,6 +58,10 @@ public class Font
         FilePath = filePath;
 
         // TODO: Replace with a cross-platform font parsing library to extract the family name from the font file.
+        if (!OperatingSystem.IsWindows())
+            throw new PlatformNotSupportedException("Font family extraction is currently only supported on Windows.");
+
+#pragma warning disable CA1416 // Validate platform compatibility
 
         // Attempt to extract family name using PrivateFontCollection so we can map by family
         using var pfc = new System.Drawing.Text.PrivateFontCollection();
@@ -57,5 +72,8 @@ public class Font
             FamilyName = pfc.Families[0].Name;
         else
             FamilyName = Name;
+
+#pragma warning restore CA1416 // Validate platform compatibility
+
     }
 }

@@ -1,11 +1,11 @@
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Logging;
+
 using SharpEngine.Core.Renderers;
 using SharpEngine.Core.Scenes;
 using SharpEngine.Core.Windowing;
-using System;
-using SharpEngine.Core.Interfaces;
 using SharpEngine.Core.Handlers;
+using SharpEngine.Core.Abstractions;
 
 namespace SharpEngine.Core.DependencyInjection;
 
@@ -21,7 +21,7 @@ public static class WindowServiceCollectionExtensions
     ///     When creating multiple windows the last one created will act as the default window.
     ///     To specify a different default window, try tweaking the <paramref name="isDefaultWindow"/> parameter.
     /// </remarks>
-    /// <param name="services">The service collection.</param>
+    /// <param name="handler">The window handler registration builder where this window should be addded to.</param>
     /// <param name="factory">Creates the window instance.</param>
     /// <param name="configure">Configures the created window.</param>
     /// <param name="name">The optional registration name.</param>
@@ -36,19 +36,17 @@ public static class WindowServiceCollectionExtensions
     {
         ArgumentNullException.ThrowIfNull(handler);
 
-        factory ??= CreateWindow;
+        factory ??= (sp) => CreateWindow(sp, name);
 
         configure ??= ConfigureWindow;
 
-        handler.Configure((serviceProvider, windowHandler, engine) =>
+        return handler.Configure((serviceProvider, windowHandler, engine) =>
         {
             var window = factory(serviceProvider);
             configure(serviceProvider, window);
 
             windowHandler.AddWindow(window, isDefaultWindow);
         });
-
-        return handler;
     }
 
     private static void ConfigureWindow(IServiceProvider serviceProvider, Window window)
@@ -66,7 +64,7 @@ public static class WindowServiceCollectionExtensions
         game.Window = window;
     }
 
-    private static Window CreateWindow(IServiceProvider serviceProvider)
+    private static Window CreateWindow(IServiceProvider serviceProvider, string? name)
     {
         var game = serviceProvider.GetRequiredService<Game>();
         var scene = serviceProvider.GetRequiredService<Scene>();
@@ -74,6 +72,9 @@ public static class WindowServiceCollectionExtensions
         var renderers = serviceProvider.GetServices<RendererBase>();
 
         var window = new Window(game.Camera, scene, game.Camera.Settings, windowLogger, renderers);
+
+        if (!string.IsNullOrWhiteSpace(name))
+            window.Title = name;
 
         return window;
     }

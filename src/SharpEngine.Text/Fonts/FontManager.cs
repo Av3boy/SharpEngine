@@ -1,11 +1,15 @@
-using SharpEngine.Core.Defaults;
+using Microsoft.Extensions.Logging;
+
+using SharpEngine.Telemetry;
+using EngineDefaults = SharpEngine.Core.Defaults.Defaults;
+
 using System;
 using System.Collections.Generic;
 using System.IO;
 using System.IO.Abstractions;
 using System.Linq;
 
-namespace SharpEngine.Text.Fonts;
+namespace SharpEngine.Core.UI.Text.Fonts;
 
 /// <summary>
 ///     Simple font manager responsible for scanning a fonts directory and providing Font objects.
@@ -14,24 +18,32 @@ namespace SharpEngine.Text.Fonts;
 public class FontManager
 {
     // TODO: Replace through dependency injection.
+
+    /// <summary>
+    ///     Gets the singleton instance of the font manager.
+    /// </summary>
+    /// <remarks>This property provides a shared <see cref="FontManager"/> instance. It is slated for
+    /// replacement through dependency injection.</remarks>
     public static FontManager Instance { get; } = new FontManager();
     private readonly Dictionary<string, Font> _fontCache = new(StringComparer.OrdinalIgnoreCase);
 
     private readonly IFileSystem _fileSystem;
+    private readonly ILogger<FontManager> _logger;
 
     private FontManager(IFileSystem? fileSystem = null)
     {
         _fileSystem = fileSystem ?? new FileSystem();
+        _logger = LoggingExtensions.CreateLogger<FontManager>();
 
         // Attempt to pre-load fonts from default directory if present
         try
         {
-            if (_fileSystem.Directory.Exists(Defaults.FontsDirectory))
-                LoadFontsFromDirectory(Defaults.FontsDirectory);
+            if (_fileSystem.Directory.Exists(EngineDefaults.FontsDirectory))
+                LoadFontsFromDirectory(EngineDefaults.FontsDirectory);
         }
-        catch
+        catch (Exception ex)
         {
-            // TODO: swallow errors for now; more explicit errors/diagnostics will be added in future milestones
+            _logger.LogError(ex, "Failed to load fonts from default directory '{DefaultDir}'.", EngineDefaults.FontsDirectory);
         }
     }
 
@@ -58,9 +70,9 @@ public class FontManager
                 var font = new Font(file);
                 _fontCache[font.Name] = font;
             }
-            catch
+            catch (Exception ex)
             {
-                // TODO: Handle invalid font files
+                _logger.LogWarning(ex, "Failed to load font from file '{FontFile}'.", file);
             }
         }
     }
@@ -68,6 +80,10 @@ public class FontManager
     /// <summary>
     ///     Loads a single font file and returns the Font object.
     /// </summary>
+    /// <param name="filePath">Path to the font file to load.</param>
+    /// <returns>The loaded Font object.</returns>
+    /// <exception cref="ArgumentNullException"></exception>
+    /// <exception cref="FileNotFoundException"></exception>
     public Font LoadFont(string filePath)
     {
         if (string.IsNullOrWhiteSpace(filePath))
@@ -84,6 +100,9 @@ public class FontManager
     /// <summary>
     ///     Attempts to get a loaded font by name.
     /// </summary>
+    /// <param name="name">The name of the font to retrieve.</param>
+    /// <param name="font">When this method returns, contains the Font object if found; otherwise, null.</param>
+    /// <returns>True if the font was found; otherwise, false.</returns>
     public bool TryGetFont(string name, out Font? font)
     {
         if (string.IsNullOrWhiteSpace(name))

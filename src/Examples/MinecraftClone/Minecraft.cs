@@ -5,6 +5,7 @@ using Minecraft.Terrain.Block;
 using Minecraft.Terrain.Layers;
 
 using SharpEngine.Core;
+using SharpEngine.Core.Abstractions;
 using SharpEngine.Core.Entities;
 using SharpEngine.Core.Entities.Properties;
 using SharpEngine.Core.Enums;
@@ -13,6 +14,7 @@ using SharpEngine.Core.Numerics;
 using SharpEngine.Core.Scenes;
 using SharpEngine.Core.UI.Entities;
 using SharpEngine.Core.UI.Entities.Layouts;
+using SharpEngine.Core.UI.Text.Entities;
 using SharpEngine.Core.Windowing;
 
 using Silk.NET.Input;
@@ -84,7 +86,7 @@ public class Minecraft : Game
                 Color = new System.Numerics.Vector4(1, 1, 1, 1),
             };
 
-            _uiElem.AddChild(_textElem);
+            _ = _uiElem.AddChild(_textElem);
         }
         catch (Exception ex)
         {
@@ -117,11 +119,11 @@ public class Minecraft : Game
 
             _uiElem = uiElem;
 
-            gridLayout.AddChild(_uiElem);
+            _ = gridLayout.AddChild(_uiElem);
         }
         
         // Attach the layout into the scene graph so traversal finds the UI elements
-        _scene.Root.AddChild(gridLayout);
+        _ = _scene.Root.AddChild(gridLayout);
     }
 
     /// <summary>
@@ -140,6 +142,20 @@ public class Minecraft : Game
 
         var height = _uiElem.Height;
         var width = _uiElem.Width;
+
+        DrawImGuiUI(frame, ref x, ref y, ref sx, ref sy, ref rotation, ref height, ref width);
+
+        _uiElem.Transform.Position = new Vector2(x, y);
+        _uiElem.Transform.Scale = new Vector2(sx, sy);
+        _uiElem.Transform.Rotation.Angle = rotation;
+
+        _uiElem.Height = height;
+        _uiElem.Width = width;
+    }
+
+    private void DrawImGuiUI(Frame frame, ref float x, ref float y, ref float sx, ref float sy, ref float rotation, ref float height, ref float width)
+    {
+#pragma warning disable IDE0058 // Expression value is never used
 
         ImGui.Begin("Debug");
         ImGui.Text($"FPS: {frame.FrameRate}");
@@ -165,13 +181,9 @@ public class Minecraft : Game
 
         ImGui.End();
 
-        _uiElem.Transform.Position = new Vector2(x, y);
-        _uiElem.Transform.Scale = new Vector2(sx, sy);
-        _uiElem.Transform.Rotation.Angle = rotation;
-
-        _uiElem.Height = height;
-        _uiElem.Width = width;
+#pragma warning restore IDE0058 // Expression value is never used
     }
+
     /// <inheritdoc />
     public override void Update(double deltaTime, IInputContext input) 
         => _input.HandleKeyboard(input.Keyboards[0], (float)deltaTime);
@@ -258,7 +270,7 @@ public class Minecraft : Game
             return;
 
         var newBlock = BlockFactory.CreateBlock(_inventory.SelectedSlot.Items.Type, newBlockPosition, $"Dirt ({_blocksNode.Children.Count})");
-        _blocksNode.AddChild(newBlock);
+        _ = _blocksNode.AddChild(newBlock);
 
         _logger.LogInformation("New block created: {Pos}, block in view location: {IntersectingPos}", newBlock.Transform.Position, intersectingObject!.Transform.Position);
     }

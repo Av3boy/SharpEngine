@@ -1,12 +1,12 @@
 ﻿using SharpEngine.Core.Attributes;
-using SharpEngine.Core.Components.Properties;
-using SharpEngine.Core.Components.Properties.Meshes;
+using SharpEngine.Core.Entities.Properties.Meshes;
 using SharpEngine.Core.Components.Properties.Meshes.MeshData;
-using Silk.NET.OpenGL;
-using System.Diagnostics.CodeAnalysis;
 using Texture2 = SharpEngine.Core.Components.Properties.Textures.Texture;
 
-namespace SharpEngine.Core.Entities.Properties.Meshes;
+using Silk.NET.OpenGL;
+using System.Diagnostics.CodeAnalysis;
+
+namespace SharpEngine.Core.Components.Properties.Meshes;
 
 /// <summary>
 ///     Represents a mesh composed of vertex data, indices, textures and materials which can be uploaded to GPU buffers.
@@ -160,7 +160,7 @@ public class Mesh : IDisposable
     /// </summary>
     /// <remarks>
     ///     Call this method after updating <see cref="Vertices"/> or <see cref="Indices"/> on a mesh that was already
-    ///     set up, for example after in-place processing via <see cref="SharpEngine.Core.Components.Properties.Meshes.Model.ProcessMesh"/>.
+    ///     set up, for example after in-place processing via <see cref="Model.ProcessMesh"/>.
     /// </remarks>
     public void ReinitializeGpuBuffers()
     {
@@ -195,6 +195,9 @@ public class Mesh : IDisposable
     public void Bind()
         => VAO.Bind();
 
+    /// <summary>
+    ///     Draws the mesh using indexed or vertex-array rendering.
+    /// </summary>
     public void Draw()
     {
         if (Indices.Length > 0)

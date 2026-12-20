@@ -5,8 +5,11 @@ using System.Drawing.Text;
 using System.Drawing.Drawing2D;
 using System.Runtime.Versioning;
 using System.Numerics;
+using System.IO;
 
-namespace SharpEngine.Text.Glyphs;
+using SharpEngine.Text.Glyphs;
+
+namespace SharpEngine.Core.UI.Text.Glyphs;
 
 /// <summary>
 ///     Pragmatic glyph extractor and metrics provider using GDI+ PrivateFontCollection.
@@ -15,33 +18,35 @@ namespace SharpEngine.Text.Glyphs;
 /// </summary>
 internal static class GlyphMetricsExtractor
 {
-    private static readonly ConcurrentDictionary<string, (Glyph glyph, float advance)> _glyphCache = new();
+    public record struct GlyphCacheEntry(Glyph Glyph, float Advance);
+
+    private static readonly ConcurrentDictionary<string, GlyphCacheEntry> _glyphCache = new();
     private static readonly ConcurrentDictionary<string, float> _kerningCache = new();
 
     [SupportedOSPlatform("windows")]
-    public static (Glyph glyph, float advance) GetGlyphAndAdvance(string fontFilePath, string familyName, char ch, float fontSize, float dpi = 96f)
+    public static GlyphCacheEntry GetGlyphAndAdvance(string fontFilePath, string familyName, char ch, float fontSize, float dpi = 96f)
     {
+        if (!File.Exists(fontFilePath))
+            throw new FileNotFoundException($"Font file not found: {fontFilePath}");
+
         var key = $"{fontFilePath ?? "<system>"}|{familyName}|{ch}|{fontSize}";
         if (_glyphCache.TryGetValue(key, out var v))
             return v;
-
-        Glyph glyph;
-        float advance = 0f;
 
         using var bmp = new Bitmap(1, 1);
         using var g = Graphics.FromImage(bmp);
         g.TextRenderingHint = TextRenderingHint.AntiAliasGridFit;
 
-        var fam = GetFontFamily(fontFilePath, familyName);
+        var fam = GetFontFamily(fontFilePath!, familyName);
 
-        using var sysFont = new System.Drawing.Font(fam, fontSize, FontStyle.Regular, GraphicsUnit.Pixel);
+        using var sysFont = new Font(fam, fontSize, FontStyle.Regular, GraphicsUnit.Pixel);
 
         // Build GraphicsPath outline for the single character
         using var path = new GraphicsPath();
         path.AddString(ch.ToString(), fam, (int)FontStyle.Regular, fontSize * (dpi / 72f), PointF.Empty, StringFormat.GenericDefault);
         path.Flatten();
 
-        glyph = new Glyph(ch.ToString());
+        var glyph = new Glyph(ch.ToString());
         var pts = path.PathPoints;
         var types = path.PathTypes;
 
@@ -60,10 +65,10 @@ internal static class GlyphMetricsExtractor
             {
                 if (currentPoints.Count >= 2)
                 {
-                    var segments = new List<GlyphSegment>();
+                    var segments = new List<GlyphSegmentDto>();
                     for (int j = 0; j < currentPoints.Count - 1; j++)
                     {
-                        segments.Add(new GlyphSegment(SegmentType.Line, currentPoints[j], currentPoints[j + 1]));
+                        segments.Add(new GlyphSegmentDto(GlyphSegmentType.Line, currentPoints[j], currentPoints[j + 1]));
                     }
 
                     glyph.AddContour(segments);
@@ -77,7 +82,10 @@ internal static class GlyphMetricsExtractor
         var layout = new RectangleF(0, 0, 1000, 1000);
         var sf = new StringFormat();
         sf.SetMeasurableCharacterRanges([new CharacterRange(0, 1)]);
+        
+        float advance = 0f;
         var ranges = g.MeasureCharacterRanges(ch.ToString(), sysFont, layout, sf);
+
         if (ranges != null && ranges.Length > 0)
         {
             var rect = ranges[0].GetBounds(g);
@@ -89,8 +97,10 @@ internal static class GlyphMetricsExtractor
             advance = size.Width;
         }
 
-        _glyphCache[key] = (glyph, advance);
-        return (glyph, advance);
+        var entry = new GlyphCacheEntry(glyph, advance);
+
+        _glyphCache[key] = entry;
+        return entry;
     }
 
     [SupportedOSPlatform("windows")]
@@ -98,7 +108,7 @@ internal static class GlyphMetricsExtractor
     {
         // Create font
         FontFamily? fam = null;
-        if (!string.IsNullOrEmpty(fontFilePath) && System.IO.File.Exists(fontFilePath))
+        if (File.Exists(fontFilePath))
         {
             try
             {
@@ -128,20 +138,32 @@ internal static class GlyphMetricsExtractor
         return fam ?? FontFamily.GenericSansSerif;
     }
 
+    /// <summary>
+    ///     Gets the kerning adjustment between two characters for a font.
+    /// </summary>
+    /// <param name="fontFilePath">The path to the font file.</param>
+    /// <param name="familyName">The font family name.</param>
+    /// <param name="left">The character on the left.</param>
+    /// <param name="right">The character on the right.</param>
+    /// <param name="fontSize">The font size, in pixels.</param>
+    /// <returns>The kerning adjustment between the specified characters.</returns>
+    /// <exception cref="FileNotFoundException">The font file does not exist.</exception>
     [SupportedOSPlatform("windows")]
     public static float GetKerning(string fontFilePath, string familyName, char left, char right, float fontSize)
     {
+        if (!File.Exists(fontFilePath))
+            throw new FileNotFoundException($"Font file not found: {fontFilePath}");
+
         var key = $"kern|{fontFilePath ?? "<system>"}|{familyName}|{left}|{right}|{fontSize}";
-        if (_kerningCache.TryGetValue(key, out var v)) 
-            return v;
+        if (_kerningCache.TryGetValue(key, out var entry)) 
+            return entry;
 
         using var bmp = new Bitmap(1,1);
         using var g = Graphics.FromImage(bmp);
         g.TextRenderingHint = TextRenderingHint.AntiAliasGridFit;
 
-        FontFamily fam = GetFontFamily(fontFilePath, familyName);
-
-        using var sysFont = new System.Drawing.Font(fam, fontSize, FontStyle.Regular, GraphicsUnit.Pixel);
+        var fontFamily = GetFontFamily(fontFilePath!, familyName);
+        using var sysFont = new Font(fontFamily, fontSize, FontStyle.Regular, GraphicsUnit.Pixel);
 
         // Measure pair width
         var layout = new RectangleF(0, 0, 2000, 2000);

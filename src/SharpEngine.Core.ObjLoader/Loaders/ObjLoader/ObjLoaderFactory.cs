@@ -1,6 +1,5 @@
 using Microsoft.Extensions.Logging;
 using SharpEngine.Core.Components.Properties.Meshes;
-using SharpEngine.Core.Entities.Properties.Meshes;
 using SharpEngine.Core.ObjLoader.Loader.TypeParsers;
 using SharpEngine.Core.ObjLoader.Loaders.MaterialLoader;
 using SharpEngine.Core.ObjLoader.TypeParsers;

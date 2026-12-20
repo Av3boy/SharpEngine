@@ -1,5 +1,8 @@
+using SharpEngine.Core.Entities.Interfaces;
 using SharpEngine.Core.Entities.Properties;
 using SharpEngine.Core.Numerics;
+
+using System.Collections.Generic;
 
 namespace SharpEngine.Core.Scenes;
 
@@ -15,6 +18,11 @@ public class EmptyNode<TTransform, TVector> : SceneNode where TTransform : ITran
     /// </summary>
     /// <param name="name">The name of the node in the scene hierarchy.</param>
     public EmptyNode(string name) : base(name) { }
+
+    /// <summary>
+    ///     Gets the components associated with this object.
+    /// </summary>
+    public List<IComponent> Components { get; } = [];
 
     /// <summary>
     ///     Gets or sets the transform of the node.

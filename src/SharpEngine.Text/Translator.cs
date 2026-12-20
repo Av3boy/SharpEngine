@@ -1,4 +1,7 @@
 extern alias typography;
+
+using SharpEngine.Core.UI.Text;
+using SharpEngine.Core.UI.Text.Glyphs;
 using SharpEngine.Text.Glyphs;
 using System.Collections.Generic;
 using System.Numerics;
@@ -10,7 +13,7 @@ internal sealed class Translator : typography::Typography.OpenFont.IGlyphTransla
 {
     private readonly Glyph _glyph;
     private readonly float _scale;
-    private readonly List<GlyphSegment> _segments = new();
+    private readonly List<GlyphSegmentDto> _segments = new();
     private float _cx, _cy;
 
     public Translator(Glyph glyph, float fontSize, typography::Typography.OpenFont.Typeface typeface)
@@ -57,7 +60,7 @@ internal sealed class Translator : typography::Typography.OpenFont.IGlyphTransla
         var p0 = new Vector2(_cx, _cy);
         var p1 = new Vector2(x1 * _scale, -y1 * _scale);
 
-        _segments.Add(new GlyphSegment(SegmentType.Line, p0, p1));
+        _segments.Add(new GlyphSegmentDto(GlyphSegmentType.Line, p0, p1));
 
         _cx = p1.X;
         _cy = p1.Y;
@@ -69,7 +72,7 @@ internal sealed class Translator : typography::Typography.OpenFont.IGlyphTransla
         var p1 = new Vector2(x1 * _scale, -y1 * _scale);
         var p2 = new Vector2(x2 * _scale, -y2 * _scale);
 
-        _segments.Add(new GlyphSegment(SegmentType.Quadratic, p0, p1, p2));
+        _segments.Add(new GlyphSegmentDto(GlyphSegmentType.Quadratic, p0, p1, p2));
 
         _cx = p2.X;
         _cy = p2.Y;
@@ -82,7 +85,7 @@ internal sealed class Translator : typography::Typography.OpenFont.IGlyphTransla
         var p2 = new Vector2(x2 * _scale, -y2 * _scale);
         var p3 = new Vector2(x3 * _scale, -y3 * _scale);
 
-        _segments.Add(new GlyphSegment(SegmentType.Cubic, p0, p1, p2, p3));
+        _segments.Add(new GlyphSegmentDto(GlyphSegmentType.Cubic, p0, p1, p2, p3));
 
         _cx = p3.X;
         _cy = p3.Y;

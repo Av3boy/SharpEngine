@@ -1,4 +1,5 @@
-﻿using System.Collections.Generic;
+﻿using SharpEngine.Core.Components.Properties.Meshes;
+using System.Collections.Generic;
 
 namespace SharpEngine.Core.Entities.Properties.Meshes;
 

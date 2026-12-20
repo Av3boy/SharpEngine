@@ -18,13 +18,29 @@ public class GridLayout<TItem> : LayoutBase<TItem> where TItem : UIElement
     private readonly bool _useBounds;
     private readonly Vector2 _endPosition;
 
+    /// <summary>
+    ///     Initializes a new instance of the <see cref="GridLayout{TItem}"/>.
+    /// </summary>
+    /// <remarks>
+    ///     The new object will be constructed with a default name at the origin (0, 0).
+    /// </remarks>
     public GridLayout() : this("GridLayout") { }
     
+    /// <summary>
+    ///     Initializes a new instance of the GridLayout class at the specified position.
+    /// </summary>
+    /// <param name="position">The position of the layout.</param>
     public GridLayout(Vector2 position) : this("GridLayout") 
     { 
         Transform.Position = position;
     }
 
+    /// <summary>
+    ///     Initializes a grid layout between the specified positions.
+    /// </summary>
+    /// <remarks>The layout uses the specified positions as its bounds.</remarks>
+    /// <param name="startPosition">The starting position of the grid layout.</param>
+    /// <param name="endPosition">The ending position of the grid layout.</param>
     public GridLayout(Vector2 startPosition, Vector2 endPosition) : this("GridLayout")
     {
         Transform.Position = startPosition;
@@ -32,6 +48,10 @@ public class GridLayout<TItem> : LayoutBase<TItem> where TItem : UIElement
         _useBounds = true;
     }
 
+    /// <summary>
+    ///     Initializes a new instance of the GridLayout class with the specified name.
+    /// </summary>
+    /// <param name="name">The name of the grid layout.</param>
     public GridLayout(string name) : base(name) { }
 
     /// <summary>Gets or sets the amount of rows in the grid.</summary>
@@ -52,13 +72,20 @@ public class GridLayout<TItem> : LayoutBase<TItem> where TItem : UIElement
     /// <summary>Gets or sets a value indicating whether the number of rows should be automatically calculated.</summary>
     public bool AutoRows { get; set; } = false;
 
+    /// <summary>Gets or sets the padding around the edges of the grid.</summary>
     public float Padding { get; set; }
 
     /// <summary>Gets or sets the spacing between items in the grid.</summary>
     /// <remarks>The item size is taken from each UI element's width and height.</remarks>
     public new Vector2 Spacing { get; set; }
 
-    // TODO: This calculation assumes all components are of the same size. This should be changed to support different sizes in the future.
+    // TODO: This calculation assumes all components are of the same size.
+    // This should be changed to support different sizes in the future.
+
+    /// <summary>
+    ///     Gets the total width occupied by the grid layout.
+    /// </summary>
+    /// <remarks>The calculation assumes that all grid components have the same width.</remarks>
     public float TotalWidth => (Columns * (Children.Count > 0 ? ((TItem)Children[0]).Width : 0)) + ((Columns - 1) * Spacing.X);
 
     /// <summary>
@@ -84,10 +111,10 @@ public class GridLayout<TItem> : LayoutBase<TItem> where TItem : UIElement
     /// <inheritdoc />
     public override SceneNode AddChild(SceneNode item)
     {
-        base.AddChild(item);
+        var updated = base.AddChild(item);
         UpdateItemTransforms();
 
-        return item;
+        return updated;
     }
 
     private void UpdateItemTransforms()
@@ -142,7 +169,7 @@ public class GridLayout<TItem> : LayoutBase<TItem> where TItem : UIElement
         if (row < 0 || column < 0 || column >= Columns)
             throw new ArgumentOutOfRangeException(nameof(row), "Invalid row or column index.");
 
-        var index = row * Columns + column;
+        var index = (row * Columns) + column;
         if (index >= Children.Count)
             throw new ArgumentOutOfRangeException(nameof(row), "Index exceeds the number of items.");
 

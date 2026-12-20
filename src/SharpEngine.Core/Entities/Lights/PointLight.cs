@@ -72,7 +72,7 @@ public class PointLight : Light
     /// <inheritdoc />
     public override Task Render(CameraView camera, Window window)
     {
-        Shader = ShaderService.Instance.LoadShader(window, _tempShaderData.shaderVertPath, _tempShaderData.shaderFragPath, _tempShaderData.shaderName);
+        Shader = ShaderService.Instance.LoadShader(window, _tempShaderData.ShaderVertPath, _tempShaderData.ShaderFragPath, _tempShaderData.ShaderName);
         SetShaderUniforms(camera);
 
         return Task.CompletedTask;

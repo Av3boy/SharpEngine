@@ -12,7 +12,7 @@ namespace SharpEngine.Core.Windowing;
 internal sealed class WindowFactory(IServiceProvider serviceProvider, IEnumerable<WindowRegistration> registrations) : IWindowFactory
 {
     private readonly IServiceProvider _serviceProvider = serviceProvider;
-    private readonly IReadOnlyList<WindowRegistration> _registrations = registrations.ToArray();
+    private readonly WindowRegistration[] _registrations = [.. registrations];
 
     /// <summary>
     ///     Gets the names of all registered windows.
@@ -53,7 +53,7 @@ internal sealed class WindowFactory(IServiceProvider serviceProvider, IEnumerabl
     /// <exception cref="InvalidOperationException">Thrown when no registrations exist or when a named registration cannot be found.</exception>
     private WindowRegistration ResolveRegistration(string? name)
     {
-        if (_registrations.Count == 0)
+        if (_registrations.Length == 0)
             throw new InvalidOperationException("No windows have been registered. Call AddWindow during service configuration.");
 
         if (name is not null)

@@ -2,6 +2,7 @@ using Xunit;
 using SharpEngine.Core.Numerics;
 using SharpEngine.Text.Glyphs;
 using SharpEngine.Text;
+using SharpEngine.Core.UI.Text.Glyphs;
 
 namespace SharpEngine.Core.Tests;
 
@@ -11,7 +12,7 @@ public class GlyphTests
     public void Triangulate_SimpleSquare_ReturnsTriangles()
     {
         var g = new Glyph("square");
-        var contour = new List<GlyphSegment>
+        var contour = new List<GlyphSegmentDto>
         {
             // TODO: Resolve package reference conflict with System.Numerics.
             // new GlyphSegment(SegmentType.Line, new Vector2(0,0), new Vector2(1,0)),

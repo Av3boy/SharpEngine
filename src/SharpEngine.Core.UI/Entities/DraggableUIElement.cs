@@ -1,15 +1,23 @@
-﻿using System;
-using System.Collections.Generic;
-using System.Linq;
-using System.Text;
-using System.Threading.Tasks;
-using Silk.NET.OpenGL;
+﻿using SharpEngine.Core.Entities.Interfaces;
 
 namespace SharpEngine.Core.UI.Entities;
 
-public class DraggableUIElement : UIElement
+/// <summary>
+///     Represents a UI element that can be dragged.
+/// </summary>
+public class DraggableUIElement : UIElement, IClickable
 {
+    private bool _isDragging;
+
+    /// <summary>
+    ///     Initializes a new instance of the <see cref="DraggableUIElement"/> class with the specified name.
+    /// </summary>
+    /// <param name="name">The name of the UI element.</param>
     public DraggableUIElement(string name) : base(name)
     {
     }
+
+    /// <inheritdoc />
+    public void OnClick(PointerClickEvent e)
+        => _isDragging = !_isDragging;
 }

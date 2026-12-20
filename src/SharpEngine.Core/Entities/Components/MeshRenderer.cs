@@ -1,27 +1,34 @@
-﻿using SharpEngine.Core.Components;
-using SharpEngine.Core.Components.Properties;
+﻿using SharpEngine.Core.Components.Properties;
 using SharpEngine.Core.Components.Properties.Meshes;
 using SharpEngine.Core.Entities.Interfaces;
-using SharpEngine.Core.Entities.Properties.Meshes;
 
-namespace SharpEngine.Core.UI.Entities;
+using System;
 
+namespace SharpEngine.Core.Entities.Components;
+
+/// <summary>
+///     Represents a data container for representing a mesh with a material.
+/// </summary>
 public class MeshRenderer : IComponent
 {
-    public MeshRenderer(Mesh mesh, Material material)
-    {
-        Mesh = mesh;
-        Material = material;
-    }
-
-    // TODO: This should be the correct structure for the MeshRenderer, but for now we will keep these separate
+    /// <summary>
+    ///     Initializes a new instance of <see cref="MeshRenderer"/>.
+    /// </summary>
+    /// <param name="model">The model to render.</param>
+    /// <param name="material">The material applied to the model.</param>
     public MeshRenderer(Model model, Material material)
     {
         Model = model;
         Material = material;
     }
 
+    /// <summary>Gets the model to be rendered.</summary>
     public Model Model { get; }
-    public Mesh Mesh { get; }
+
+    /// <summary>Gets the mesh to be rendered.</summary>
+    [Obsolete("The Model property is obsolete. Use the Mesh property instead.")]
+    public Mesh Mesh { get; } = null!;
+
+    /// <summary>Gets the material to render the mesh.</summary>
     public Material Material { get; }
 }

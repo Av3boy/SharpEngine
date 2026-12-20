@@ -1,8 +1,6 @@
 ﻿using SharpEngine.Core.Entities.Properties;
 using SharpEngine.Core.Numerics;
 using SharpEngine.Core.Scenes;
-using SharpEngine.Core.UI.Entities;
-using System.Collections.Generic;
 
 namespace SharpEngine.Core.UI.Entities.Layouts;
 
@@ -12,7 +10,15 @@ namespace SharpEngine.Core.UI.Entities.Layouts;
 /// <typeparam name="TItem">The type of the items in the layout.</typeparam>
 public abstract class LayoutBase<TItem> : EmptyNode<Transform2D, Vector2> where TItem : UIElement
 {
+    /// <summary>
+    ///     Initializes a new layout with a default name derived from the item type.
+    /// </summary>
     protected LayoutBase() : this($"{typeof(TItem).Name} Layout") { }
+
+    /// <summary>
+    ///     Initializes a new layout with the specified name.
+    /// </summary>
+    /// <param name="name">The name assigned to the layout.</param>
     protected LayoutBase(string name) : base(name) { }
 
     /// <summary>Gets or sets the distance between items in the grid.</summary>
@@ -25,10 +31,10 @@ public abstract class LayoutBase<TItem> : EmptyNode<Transform2D, Vector2> where 
     /// <returns>The object itself.</returns>
     public override LayoutBase<TItem> AddChild(params SceneNode[] nodes)
     {
-        base.AddChild(nodes);
+        _ = base.AddChild(nodes);
 
         foreach (var node in nodes)
-            AddChild(node);
+            _ = AddChild(node);
 
         return this;
     }

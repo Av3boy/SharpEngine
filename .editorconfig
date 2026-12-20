@@ -53,7 +53,7 @@ dotnet_style_require_accessibility_modifiers = for_non_interface_members
 
 # Expression-level preferences
 dotnet_prefer_system_hash_code = true
-dotnet_style_coalesce_expression = true:warning
+dotnet_style_coalesce_expression = true:silent
 dotnet_style_collection_initializer = true:warning
 dotnet_style_explicit_tuple_names = true:warning
 dotnet_style_namespace_match_folder = true
@@ -61,9 +61,7 @@ dotnet_style_null_propagation = true:warning
 dotnet_style_object_initializer = true:warning
 dotnet_style_operator_placement_when_wrapping = beginning_of_line
 dotnet_style_prefer_auto_properties = true:warning
-dotnet_style_prefer_collection_expression = when_types_loosely_match
-dotnet_style_prefer_compound_assignment = true
-dotnet_style_prefer_conditional_expression_over_assignment = true:suggestion
+
 dotnet_style_prefer_conditional_expression_over_return = false
 dotnet_style_prefer_foreach_explicit_cast_in_source = when_strongly_typed
 dotnet_style_prefer_inferred_anonymous_type_member_names = true
@@ -273,3 +271,17 @@ dotnet_naming_style.consts.required_prefix =
 dotnet_naming_style.consts.required_suffix = 
 dotnet_naming_style.consts.word_separator = _
 dotnet_naming_style.consts.capitalization = all_upper
+
+# For the following, either way is fine, we don't care which one we use. Depending on the situation both are fine. 
+
+# IDE0074: Use compound assignment
+dotnet_diagnostic.IDE0074.severity = none
+# dotnet_style_prefer_compound_assignment = false
+
+# IDE0045: Convert to conditional expression
+dotnet_diagnostic.IDE0045.severity = none
+# dotnet_style_prefer_conditional_expression_over_assignment = true:silent
+
+# IDE0028: Simplify collection initialization
+dotnet_diagnostic.IDE0028.severity = none
+# dotnet_style_prefer_collection_expression = when_types_loosely_match

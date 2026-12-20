@@ -2,9 +2,11 @@ extern alias typography;
 using System;
 using System.IO.Abstractions;
 using Microsoft.Extensions.Logging;
+
+using SharpEngine.Text;
 using SharpEngine.Text.Glyphs;
 
-namespace SharpEngine.Text;
+namespace SharpEngine.Core.UI.Text;
 
 /// <summary>
 /// Bridge to Typography.OpenFont to extract glyph outlines and advance widths.
@@ -21,6 +23,16 @@ public class TypographyGlyphExtractor
         _fileSystem = fileSystem ?? new FileSystem();
     }
 
+    /// <summary>
+    ///     Attempts to extract a glyph and its horizontal advance for the specified text.
+    /// </summary>
+    /// <remarks>Invalid arguments and extraction exceptions result in failure.</remarks>
+    /// <param name="fontFilePath">The path to the font file.</param>
+    /// <param name="text">The text for which to extract a glyph.</param>
+    /// <param name="fontSize">The font size used for extraction.</param>
+    /// <param name="glyph">When this method succeeds, the extracted glyph; otherwise, null.</param>
+    /// <param name="advance">When this method succeeds, the glyph's horizontal advance; otherwise, zero.</param>
+    /// <returns><see langword="true"/> if the glyph is extracted successfully; otherwise, <see langword="false"/>.</returns>
     public bool TryExtractGlyph(string fontFilePath, string text, float fontSize, out Glyph glyph, out float advance)
     {
         glyph = null!;

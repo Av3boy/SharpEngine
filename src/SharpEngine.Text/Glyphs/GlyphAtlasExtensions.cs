@@ -1,30 +1,41 @@
+using Texture = SharpEngine.Core.Components.Properties.Textures.Texture;
+
 using Silk.NET.OpenGL;
 
-namespace SharpEngine.Text.Glyphs;
+using System.Collections;
+using System.Collections.Generic;
+using System.Reflection;
 
+namespace SharpEngine.Core.UI.Text.Glyphs;
+
+/// <summary>
+///     Provides extension methods for glyph atlas operations.
+/// </summary>
 public static class GlyphAtlasExtensions
 {
     /// <summary>
     /// Builds a runtime RGBA texture for the atlas and returns a Texture instance.
     /// Glyph bitmaps are assumed to be single-channel grayscale stored in _glyphBitmaps entries.
     /// </summary>
-    public static Core.Components.Properties.Textures.Texture BuildRuntimeTexture(this GlyphAtlas atlas, GL gl)
+    public static Texture BuildRuntimeTexture(this GlyphAtlas atlas, GL gl)
     {
         // Create RGBA buffer
         var rgba = new byte[atlas.Width * atlas.Height * 4];
 
         foreach (var kv in atlas.GetGlyphEntries())
         {
-            var key = kv.key;
-            var rect = kv.rect;
-            var pixels = kv.pixels; // grayscale length == rect.Width*rect.Height
+            var rect = kv.Rect;
+            var pixels = kv.Pixels; // grayscale length == rect.Width*rect.Height
 
-            for (int y = 0; y < rect.Height; y++)
+            if (rect == null || pixels == null)
+                continue;
+
+            for (int y = 0; y < rect.Value.Height; y++)
             {
-                for (int x = 0; x < rect.Width; x++)
+                for (int x = 0; x < rect.Value.Width; x++)
                 {
-                    int srcIdx = y * rect.Width + x;
-                    int dstIdx = ((rect.Y + y) * atlas.Width + (rect.X + x)) * 4;
+                    int srcIdx = (y * rect.Value.Width) + x;
+                    int dstIdx = (((rect.Value.Y + y) * atlas.Width) + (rect.Value.X + x)) * 4;
                     byte v = pixels[srcIdx];
                     rgba[dstIdx + 0] = v;
                     rgba[dstIdx + 1] = v;
@@ -34,29 +45,32 @@ public static class GlyphAtlasExtensions
             }
         }
 
-        var tex = new Core.Components.Properties.Textures.Texture(gl, rgba, atlas.Width, atlas.Height, path: "<glyph-atlas>");
+        var tex = new Texture(gl, rgba, atlas.Width, atlas.Height, path: "<glyph-atlas>");
         return tex;
     }
 
-    private static System.Collections.Generic.IEnumerable<(string key, System.Drawing.Rectangle rect, byte[] pixels)> GetGlyphEntries(this GlyphAtlas atlas)
+    record struct GlyphEntry(string Key, System.Drawing.Rectangle? Rect, byte[]? Pixels);
+
+    private static IEnumerable<GlyphEntry> GetGlyphEntries(this GlyphAtlas atlas)
     {
         // Reflection-ish access to private fields (avoid changing GlyphAtlas public API in this iteration)
         var t = atlas.GetType();
-        var uvField = t.GetField("_uvRects", System.Reflection.BindingFlags.NonPublic | System.Reflection.BindingFlags.Instance);
-        var bmpField = t.GetField("_glyphBitmaps", System.Reflection.BindingFlags.NonPublic | System.Reflection.BindingFlags.Instance);
-        var uv = (System.Collections.IDictionary)uvField.GetValue(atlas);
-        var bmp = (System.Collections.IDictionary)bmpField.GetValue(atlas);
+        var uvField = t.GetField("_uvRects", BindingFlags.NonPublic | BindingFlags.Instance);
+        var bmpField = t.GetField("_glyphBitmaps", BindingFlags.NonPublic | BindingFlags.Instance);
 
-        var keys = new System.Collections.Generic.List<object>();
-        foreach (System.Collections.DictionaryEntry de in bmp) 
-            keys.Add(de.Key);
+        var uv = (IDictionary?)uvField?.GetValue(atlas);
+        var bmp = (IDictionary?)bmpField?.GetValue(atlas);
 
-        foreach (var k in keys)
+        if (bmp == null)
+            yield break;
+
+        foreach (DictionaryEntry de in bmp)
         {
-            var name = (string)k;
-            var rect = (System.Drawing.Rectangle)uv[name];
-            var pixels = (byte[])bmp[name];
-            yield return (name, rect, pixels);
+            var name = (string)de.Key;
+            var rect = (System.Drawing.Rectangle?)uv?[name];
+            var pixels = (byte[]?)bmp?[name];
+
+            yield return new GlyphEntry(name, rect, pixels);
         }
     }
 }

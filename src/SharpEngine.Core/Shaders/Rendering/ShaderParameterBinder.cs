@@ -1,6 +1,7 @@
 using Microsoft.Extensions.Logging;
-using SharpEngine.Core.Shaders;
+
 using SharpEngine.Telemetry;
+
 using System;
 using System.Collections.Concurrent;
 using System.Collections.Generic;
@@ -10,7 +11,7 @@ using System.Reflection;
 namespace SharpEngine.Core.Shaders.Rendering;
 
 /// <summary>
-///     Binds C# properties and fields decorated with <see cref="ShaderParameterAttribute"/> to their
+///     Binds properties and fields decorated with <see cref="ShaderParameterAttribute"/> to their
 ///     corresponding GLSL uniforms, validating coverage at bind time and dispatching values at render time.
 /// </summary>
 /// <remarks>
@@ -45,8 +46,7 @@ public class ShaderParameterBinder
 
     /// <summary>
     ///     Scans <paramref name="source"/> for <see cref="ShaderParameterAttribute"/>-decorated members,
-    ///     validates them against the shader's active uniforms, and caches the resolved bindings for
-    ///     use by <see cref="Apply"/>.
+    ///     validates them against the shader's active uniforms, and caches the resolved bindings for use by <see cref="Apply"/>.
     /// </summary>
     /// <param name="source">The object whose type is inspected for shader parameter attributes.</param>
     /// <param name="shader">The shader whose <see cref="IShader.UniformLocations"/> are validated against.</param>
@@ -60,7 +60,10 @@ public class ShaderParameterBinder
 
         var parameterNames = new HashSet<string>(discovered.Length, StringComparer.Ordinal);
         foreach (var (_, attr) in discovered)
-            parameterNames.Add(attr.Name);
+        {
+            if (!parameterNames.Add(attr.Name))
+                throw new InvalidOperationException($"Duplicate shader parameter name '{attr.Name}' found on '{type.Name}'.");
+        }
 
         // Uniforms with no matching [ShaderParameter] attribute — developer may be setting them manually.
         foreach (var uniformName in shader.UniformLocations.Keys)

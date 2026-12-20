@@ -1,4 +1,6 @@
+using SharpEngine.Core.UI.Text.Glyphs;
 using SharpEngine.Text.Glyphs;
+
 using System;
 using System.Collections.Generic;
 using System.Drawing;
@@ -7,7 +9,7 @@ using System.Drawing.Text;
 using System.Numerics;
 using System.Runtime.Versioning;
 
-namespace SharpEngine.Text.Fonts;
+namespace SharpEngine.Core.UI.Text.Fonts;
 
 /// <summary>
 ///     Extracts glyph contours from a text string using GDI+ GraphicsPath.
@@ -28,6 +30,16 @@ public class FontGlyphExtractor
         _typographyGlyphExtractor = typographyGlyphExtractor;
     }
 
+    /// <summary>
+    ///     Extracts the glyph representation for the specified text.
+    /// </summary>
+    /// <remarks>Uses a Typography-based extractor when available and falls back to GDI+ path data.</remarks>
+    /// <param name="text">The text to extract glyph data for.</param>
+    /// <param name="fontFamily">The name of the font family to use.</param>
+    /// <param name="fontSize">The font size used to extract the glyph.</param>
+    /// <param name="dpi">The dots per inch used to calculate the glyph.</param>
+    /// <returns>The extracted glyph for the specified text.</returns>
+    /// <exception cref="ArgumentNullException">Thrown when <paramref name="text"/> is null or empty.</exception>
     [SupportedOSPlatform("windows")]
     public Glyph ExtractGlyph(string text, string fontFamily, float fontSize, float dpi = 96f)
     {
@@ -36,11 +48,11 @@ public class FontGlyphExtractor
 
         // If a Typography-based extractor is available, attempt to use it first (managed integration via reflection). Fallback to PrivateFontCollection GDI+ approach when unavailable.
         bool fontFound = FontManager.Instance.TryGetFont(fontFamily, out var font);
-        if (fontFound && font is not null)
-        {
-            if (_typographyGlyphExtractor.TryExtractGlyph(font.FilePath, text, fontSize, out var ttGlyph, out var _))
-                return ttGlyph;
-        }
+        if (!fontFound || font is null)
+            throw new InvalidOperationException($"Font '{fontFamily}' not found. Ensure the font is installed or registered with FontManager.");
+
+         if (_typographyGlyphExtractor.TryExtractGlyph(font.FilePath, text, fontSize, out var ttGlyph, out var _))
+             return ttGlyph;
 
         var fontFamToUse = GetFontFamilyToUse(fontFamily, fontFound, font);
         GetPathData(fontFamToUse, text, fontSize, dpi, out var pts, out var types);
@@ -66,10 +78,10 @@ public class FontGlyphExtractor
             if (currentPoints.Count >= 2)
             {
                 // Convert polyline into GlyphSegments as lines
-                var segments = new List<GlyphSegment>();
+                var segments = new List<GlyphSegmentDto>();
                 for (int j = 0; j < currentPoints.Count - 1; j++)
                 {
-                    segments.Add(new GlyphSegment(SegmentType.Line, currentPoints[j], currentPoints[j + 1]));
+                    segments.Add(new GlyphSegmentDto(GlyphSegmentType.Line, currentPoints[j], currentPoints[j + 1]));
                 }
 
                 glyph.AddContour(segments);

@@ -1,4 +1,4 @@
-﻿using SharpEngine.Core.Entities.Properties.Meshes;
+﻿using SharpEngine.Core.Components.Properties.Meshes;
 using SharpEngine.Core.Windowing;
 
 namespace SharpEngine.Core.Primitives;

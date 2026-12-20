@@ -8,7 +8,7 @@ using System;
 using System.Linq;
 using System.Threading;
 using SharpEngine.Core.Handlers;
-using SharpEngine.Core.Interfaces;
+using SharpEngine.Core.Abstractions;
 
 namespace SharpEngine.Core.DependencyInjection;
 
@@ -19,7 +19,7 @@ public class App
 {
     private readonly IConfiguration? _configuration;
     private readonly IServiceProvider _serviceProvider;
-    private Engine _engine;
+    private Engine? _engine;
 
     /// <summary>
     ///     Initializes a new instance of the <see cref="App"/> class.

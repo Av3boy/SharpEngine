@@ -1,23 +1,43 @@
+using SharpEngine.Core.UI.Text.Glyphs;
 using SharpEngine.Text.Glyphs;
-using System;
+
 using System.Collections.Generic;
 using System.Numerics;
 
-namespace SharpEngine.Text;
+namespace SharpEngine.Core.UI.Text;
 
 /// <summary>
-/// Geometry utilities for working with bezier curves and polygons used in glyph tessellation.
-/// Provides evaluation, splitting and point-in-contour tests used by the tessellator.
+///     Geometry utilities for working with bezier curves and polygons used in glyph tessellation.
 /// </summary>
 public static class GeometryUtils
 {
+    /// <summary>
+    ///     Evaluates a point on a quadratic Bézier curve.
+    /// </summary>
+    /// <param name="p0">The starting point of the curve.</param>
+    /// <param name="p1">The control point of the curve.</param>
+    /// <param name="p2">The ending point of the curve.</param>
+    /// <param name="t">The position along the curve, normally from 0 to 1.</param>
+    /// <returns>The point on the quadratic Bézier curve at the specified position.</returns>
     public static Vector2 EvaluateQuadratic(Vector2 p0, Vector2 p1, Vector2 p2, float t)
     {
         var u = 1 - t;
-        return new Vector2(u * u * p0.X + 2 * u * t * p1.X + t * t * p2.X,
-                           u * u * p0.Y + 2 * u * t * p1.Y + t * t * p2.Y);
+
+        var x = (u * u * p0.X) + (2 * u * t * p1.X) + (t * t * p2.X);
+        var y = (u * u * p0.Y) + (2 * u * t * p1.Y) + (t * t * p2.Y);
+
+        return new Vector2(x, y);
     }
 
+    /// <summary>
+    ///     Evaluates a point on a cubic Bézier curve.
+    /// </summary>
+    /// <param name="p0">The starting point.</param>
+    /// <param name="p1">The first control point.</param>
+    /// <param name="p2">The second control point.</param>
+    /// <param name="p3">The endpoint.</param>
+    /// <param name="t">The position along the curve, normally from 0 through 1.</param>
+    /// <returns>The point on the cubic Bézier curve at <paramref name="t" />.</returns>
     public static Vector2 EvaluateCubic(Vector2 p0, Vector2 p1, Vector2 p2, Vector2 p3, float t)
     {
         var u = 1 - t;
@@ -26,8 +46,8 @@ public static class GeometryUtils
         var uuu = uu * u;
         var ttt = tt * t;
 
-        var x = uuu * p0.X + 3 * uu * t * p1.X + 3 * u * tt * p2.X + ttt * p3.X;
-        var y = uuu * p0.Y + 3 * uu * t * p1.Y + 3 * u * tt * p2.Y + ttt * p3.Y;
+        var x = (uuu * p0.X) + (3 * uu * t * p1.X) + (3 * u * tt * p2.X) + (ttt * p3.X);
+        var y = (uuu * p0.Y) + (3 * uu * t * p1.Y) + (3 * u * tt * p2.Y) + (ttt * p3.Y);
         return new Vector2(x, y);
     }
 
@@ -51,6 +71,14 @@ public static class GeometryUtils
         return (left, right);
     }
 
+    /// <summary>
+    ///     Splits a quadratic Bézier curve at a specified parameter.
+    /// </summary>
+    /// <param name="p0">The starting point of the curve.</param>
+    /// <param name="p1">The control point of the curve.</param>
+    /// <param name="p2">The ending point of the curve.</param>
+    /// <param name="t">The parameter at which to split the curve.</param>
+    /// <returns>The left and right quadratic curve segments.</returns>
     public static (Vector2[] left, Vector2[] right) SplitQuadratic(Vector2 p0, Vector2 p1, Vector2 p2, float t)
     {
         var p01 = Lerp(p0, p1, t);
@@ -64,7 +92,10 @@ public static class GeometryUtils
 
     private static Vector2 Lerp(Vector2 a, Vector2 b, float t)
     {
-        return new Vector2(a.X + (b.X - a.X) * t, a.Y + (b.Y - a.Y) * t);
+        var x = a.X + ((b.X - a.X) * t);
+        var y = a.Y + ((b.Y - a.Y) * t);
+
+        return new Vector2(x, y);
     }
 
     /// <summary>
@@ -96,16 +127,14 @@ public static class GeometryUtils
         return windingNumber != 0;
     }
 
-    private static float IsLeft(Vector2 a, Vector2 b, Vector2 c)
-    {
-        return (b.X - a.X) * (c.Y - a.Y) - (c.X - a.X) * (b.Y - a.Y);
-    }
+    private static float IsLeft(Vector2 a, Vector2 b, Vector2 c) 
+        => ((b.X - a.X) * (c.Y - a.Y)) - ((c.X - a.X) * (b.Y - a.Y));
 
     /// <summary>
     /// Flattens a glyph contour (which may contain bezier segments) into a polyline by adaptively subdividing curves.
     /// maxDepth controls recursion depth, tolerance controls flatness.
     /// </summary>
-    public static List<Vector2> FlattenContour(List<GlyphSegment> segments, int maxDepth = 8, float tolerance = 0.25f)
+    public static List<Vector2> FlattenContour(List<GlyphSegmentDto> segments, int maxDepth = 8, float tolerance = 0.25f)
     {
         var result = new List<Vector2>();
 
@@ -113,18 +142,18 @@ public static class GeometryUtils
         {
             switch (seg.Type)
             {
-                case SegmentType.Line:
+                case GlyphSegmentType.Line:
                     // Points: [p0,p1]
                     result.Add(seg.Points[0]);
                     // ensure the final point is added by next segment or at end
                     break;
 
-                case SegmentType.Quadratic:
+                case GlyphSegmentType.Quadratic:
                     // approximate quadratic with adaptive subdivision
                     SubdivideQuadratic(seg.Points[0], seg.Points[1], seg.Points[2], result, 0, maxDepth, tolerance);
                     break;
 
-                case SegmentType.Cubic:
+                case GlyphSegmentType.Cubic:
                     SubdivideCubic(seg.Points[0], seg.Points[1], seg.Points[2], seg.Points[3], result, 0, maxDepth, tolerance);
                     break;
             }
@@ -146,12 +175,14 @@ public static class GeometryUtils
         // flatness metric: distance from midpoint of control to midpoint of chord
         var mid = EvaluateQuadratic(p0, p1, p2, 0.5f);
         var chordMid = new Vector2((p0.X + p2.X) * 0.5f, (p0.Y + p2.Y) * 0.5f);
+
         var dx = mid.X - chordMid.X;
         var dy = mid.Y - chordMid.Y;
         
-        if (depth >= maxDepth || (dx * dx + dy * dy) <= tol * tol)
+        if (depth >= maxDepth || ((dx * dx) + (dy * dy)) <= tol * tol)
         {
             outPts.Add(p0);
+
             // final point p2 will be added by caller or later
             return;
         }
@@ -166,10 +197,11 @@ public static class GeometryUtils
         // use distance from cubic midpoint to chord midpoint as flatness
         var mid = EvaluateCubic(p0, p1, p2, p3, 0.5f);
         var chordMid = new Vector2((p0.X + p3.X) * 0.5f, (p0.Y + p3.Y) * 0.5f);
+
         var dx = mid.X - chordMid.X;
         var dy = mid.Y - chordMid.Y;
         
-        if (depth >= maxDepth || (dx * dx + dy * dy) <= tol * tol)
+        if (depth >= maxDepth || ((dx * dx) + (dy * dy)) <= tol * tol)
         {
             outPts.Add(p0);
             return;
@@ -181,8 +213,11 @@ public static class GeometryUtils
     }
 
     /// <summary>
-    /// Determines whether the given point is inside the glyph (considering all contours and winding rule).
+    ///     Determines whether the given point is inside the glyph (considering all contours and winding rule).
     /// </summary>
+    /// <param name="glyph">The glyph where <paramref name="point"/> is being checked.</param>
+    /// <param name="point">The point being checked whether it exists in the <paramref name="glyph"/>.</param>
+    /// <returns><see langword="true"/> if the <paramref name="point"/> is inside the <paramref name="glyph"/>; otherwise, <see langword="false"/>.</returns>
     public static bool IsPointInGlyph(Glyph glyph, Vector2 point)
     {
         // Apply non-zero winding rule across all contours

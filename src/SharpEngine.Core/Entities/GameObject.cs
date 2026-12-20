@@ -14,7 +14,8 @@ using System;
 using System.Collections.Generic;
 using System.Linq;
 using System.Threading.Tasks;
-using SharpEngine.Core.UI.Entities;
+using SharpEngine.Core.Entities.Components;
+using SharpEngine.Core.Components.Properties;
 
 namespace SharpEngine.Core.Entities;
 
@@ -23,13 +24,14 @@ namespace SharpEngine.Core.Entities;
 /// </summary>
 public class GameObject : EmptyNode<Transform, Vector3>, IRenderable
 {
+
+#pragma warning disable CS1591 // Missing XML comment for publicly visible type or member
     // TODO: Remove these two.
-    protected record struct TempShaderDataContainer(string shaderVertPath, string shaderFragPath, string shaderName);
+    protected record struct TempShaderDataContainer(string ShaderVertPath, string ShaderFragPath, string ShaderName);
     protected readonly TempShaderDataContainer _tempShaderData;
+#pragma warning restore CS1591 // Missing XML comment for publicly visible type or member
 
-    public List<IComponent> Components { get; } = new List<IComponent>();
-
-    private MeshRenderer _renderer;
+    private readonly MeshRenderer _renderer;
 
     /// <summary>
     ///     Gets or sets the shader of the game object.
@@ -60,7 +62,7 @@ public class GameObject : EmptyNode<Transform, Vector3>, IRenderable
     ///     Gets the bounding box of the game object.
     /// </summary>
     [Inspector(DisplayInInspector = false)]
-    public BoundingBox BoundingBox { get; set; }
+    public BoundingBox BoundingBox { get; set; } = new BoundingBox(System.Numerics.Vector3.Zero, System.Numerics.Vector3.Zero);
 
     /// <summary>
     ///     Initializes a new instance of the <see cref="GameObject"/>.
@@ -105,22 +107,27 @@ public class GameObject : EmptyNode<Transform, Vector3>, IRenderable
         if (Shader is null)
             throw new NullReferenceException(nameof(Shader));
 
+        // TODO: There must be a better way to set the shader uniforms. This is just a temporary solution.
+
+#pragma warning disable IDE0058 // Expression value is never used
         Shader.SetMatrix4(ShaderAttributes.Model, Transform.ModelMatrix);
 
         // TODO: One of these could be calculated once and "reloaded" if it changes.
         Shader.SetMatrix4(ShaderAttributes.View, camera.GetViewMatrix(), true);
         Shader.SetMatrix4(ShaderAttributes.Projection, camera.GetProjectionMatrix(), true);
+
+#pragma warning restore IDE0058 // Expression value is never used
     }
 
     /// <inheritdoc />
     public override Task Render(CameraView camera, Window window)
     {
         // TODO: This needs to removed later once fixed.
-        if (Model is null || Model.Meshes is null || !Model.Meshes.Any())
+        if (Model is null || Model.Meshes is null || Model.Meshes.Count == 0)
             return Task.CompletedTask;
 
         if (Shader is null)
-            Shader = ShaderService.Instance.LoadShader(window, _tempShaderData.shaderVertPath, _tempShaderData.shaderFragPath, _tempShaderData.shaderName);
+            Shader = ShaderService.Instance.LoadShader(window, _tempShaderData.ShaderVertPath, _tempShaderData.ShaderFragPath, _tempShaderData.ShaderName);
 
         foreach (var mesh in Model.Meshes)
         {

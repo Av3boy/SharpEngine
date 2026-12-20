@@ -1,13 +1,15 @@
 using SharpEngine.Core.Entities.Views;
 using SharpEngine.Core.Entities.Views.Settings;
 using SharpEngine.Core.Enums;
+using SharpEngine.Core.Interfaces;
 using SharpEngine.Core.Numerics;
 using SharpEngine.Core.Scenes;
 using SharpEngine.Core.Windowing;
+
 using Silk.NET.Input;
 using System;
 
-namespace SharpEngine.Core.Interfaces;
+namespace SharpEngine.Core.Abstractions;
 
 /// <summary>
 ///     Contains definitions the Game class must implement.
@@ -104,7 +106,13 @@ public abstract class Game
     /// <summary>
     ///    Executed each frame.
     /// </summary>
+    /// <param name="deltaTime">The time since the last frame.</param>
+    /// <param name="input">The input context for the current frame.</param>
     public virtual void Update(double deltaTime, IInputContext input) { }
 
+    /// <summary>
+    ///     Executes after a frame has been rendered.
+    /// </summary>
+    /// <param name="frame">The rendered frame.</param>
     public virtual void OnAfterRender(Frame frame) { }
 }

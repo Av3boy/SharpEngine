@@ -2,23 +2,31 @@ using System.Drawing;
 using System.Drawing.Imaging;
 using System.Runtime.Versioning;
 
-namespace SharpEngine.Core.Rendering;
+namespace SharpEngine.Core.UI.Text;
 
-public enum Alpha
-{
-    Transparent = 0,
-    Opague = 255
-}
+// TODO: Isolated into its own file so the containing callers can remain platform-agnostic and only call these APIs behind an OS check.
 
 /// <summary>
-/// Windows-only text bitmap renderer. Isolated into its own file so the containing callers
-/// can remain platform-agnostic and only call these APIs behind an OS check.
+///     Contains Windows-only text extension methods for rendering text to bitmaps.
 /// </summary>
 [SupportedOSPlatform("windows")]
 public static class BitMapExtensions
 {
     // TODO: Apply the adapter pattern to the bitmaps generated here so that they become more testable.
 
+    /// <summary>
+    ///     Renders text as a transparent bitmap.
+    /// </summary>
+    /// <remarks>
+    ///     Transparent borders are trimmed. If trimming fails or the text is empty or fully transparent,
+    ///     the result is a 1x1 or full-size transparent bitmap.
+    /// </remarks>
+    /// <param name="text">The text to render.</param>
+    /// <param name="fontFamily">The name of the font family.</param>
+    /// <param name="fontSize">The font size in pixels.</param>
+    /// <param name="width">Returns the width of the rendered bitmap.</param>
+    /// <param name="height">Returns the height of the rendered bitmap.</param>
+    /// <returns>A bitmap containing the rendered text.</returns>
     public static Bitmap RenderTextToBitmap(string text, string fontFamily, int fontSize, out int width, out int height)
     {
         if (string.IsNullOrEmpty(text))
@@ -28,7 +36,7 @@ public static class BitMapExtensions
             return new Bitmap(width, height);
         }
 
-        var font = new System.Drawing.Font(fontFamily, fontSize, FontStyle.Regular, GraphicsUnit.Pixel);
+        var font = new Font(fontFamily, fontSize, FontStyle.Regular, GraphicsUnit.Pixel);
         GetBitMapSize(font, text, out width, out height);
 
         var bmp = new Bitmap(width, height);
@@ -118,7 +126,12 @@ public static class BitMapExtensions
         width = System.Math.Max(1, (int)System.MathF.Ceiling(size.Width));
         height = System.Math.Max(1, (int)System.MathF.Ceiling(size.Height));
     }
-
+    
+    /// <summary>
+    ///     Converts a bitmap to a byte array in RGBA format.
+    /// </summary>
+    /// <param name="bmp">The bitmap to convert.</param>
+    /// <returns>A byte array containing the bitmap data in RGBA format.</returns>
     public static byte[] BitmapToRgba(Bitmap bmp)
     {
         var rect = new Rectangle(0, 0, bmp.Width, bmp.Height);

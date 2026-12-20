@@ -1,7 +1,7 @@
 using Microsoft.Extensions.Logging;
+using SharpEngine.Core.Components.Properties;
 using SharpEngine.Core.Entities;
 using SharpEngine.Core.Entities.Lights;
-using SharpEngine.Core.Entities.Properties;
 using SharpEngine.Core.Entities.Views;
 using SharpEngine.Core.Interfaces;
 using SharpEngine.Core.Scenes;

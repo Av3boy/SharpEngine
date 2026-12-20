@@ -11,7 +11,7 @@ using System.Collections.Generic;
 using System.Linq;
 using System.Threading.Tasks;
 using SharpEngine.Telemetry;
-using SharpEngine.Core.Entities;
+using SharpEngine.Core.UI.Text.Entities;
 
 namespace SharpEngine.Core.Renderers;
 

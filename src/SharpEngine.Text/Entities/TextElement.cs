@@ -1,5 +1,14 @@
 using SharpEngine.Core.Entities.Views;
 using SharpEngine.Core.Windowing;
+using SharpEngine.Text.Glyphs;
+using SharpEngine.Text;
+using SharpEngine.Core.UI.Entities;
+using SharpEngine.Core.Entities.Components;
+using SharpEngine.Core.UI.Text.Fonts;
+using SharpEngine.Core.Components.Properties;
+using SharpEngine.Core.Components.Properties.Meshes;
+using SharpEngine.Telemetry;
+using Texture = SharpEngine.Core.Components.Properties.Textures.Texture;
 
 using Microsoft.Extensions.Logging;
 using Silk.NET.OpenGL;
@@ -9,13 +18,9 @@ using System.Linq;
 using System.Collections.Generic;
 using System.Numerics;
 using System;
-using SharpEngine.Core.Rendering;
-using SharpEngine.Text.Fonts;
-using SharpEngine.Text.Glyphs;
-using SharpEngine.Text;
-using SharpEngine.Core.UI.Entities;
+using SharpEngine.Core.UI.Text.Glyphs;
 
-namespace SharpEngine.Core.Entities;
+namespace SharpEngine.Core.UI.Text.Entities;
 
 /// <summary>
 ///     Represents a text element that can be placed in the scene.
@@ -43,7 +48,7 @@ public class TextElement : UIElement
     /// </summary>
     public bool UseVectorRendering { get; set; } = true;
 
-    private readonly ILogger? _logger;
+    private readonly ILogger<TextElement> _logger;
 
     /// <summary>
     ///     Initializes a new instance of <see cref="TextElement"/>.
@@ -59,11 +64,15 @@ public class TextElement : UIElement
     public TextElement(string textContent, string name) : base(name) 
     {
         Text = textContent;
+        _logger = LoggingExtensions.CreateLogger<TextElement>();
     }
 
     /// <inheritdoc />
     public override void OnInitialized(GL gl)
     {
+        if (!OperatingSystem.IsWindows())
+            throw new PlatformNotSupportedException("Vector rendering is currently only supported on Windows platforms.");
+
         base.OnInitialized(gl);
 
         try
@@ -84,19 +93,19 @@ public class TextElement : UIElement
                 return;
             }
 
-            using var bmp = BitMapExtensions.RenderTextToBitmap(Text, FontFamily, (int)FontSize, out var measuredWidth, out var measuredHeight);
-            if (bmp is null)
+            using var bitMap = BitMapExtensions.RenderTextToBitmap(Text, FontFamily, (int)FontSize, out var measuredWidth, out var measuredHeight);
+            if (bitMap is null)
                 return;
 
-            var rgba = BitMapExtensions.BitmapToRgba(bmp);
+            var rgba = BitMapExtensions.BitmapToRgba(bitMap);
             var key = GetTextTextureCacheKey();
-            var tex = TextTextureCache.GetOrCreate(gl, key, rgba, bmp.Width, bmp.Height, path: $"<text:{Name}>");
+            var texture = TextTextureCache.GetOrCreate(gl, key, rgba, bitMap.Width, bitMap.Height, path: $"<text:{Name}>");
 
             var meshRenderer = Components.OfType<MeshRenderer>().FirstOrDefault();
             if (meshRenderer is not null)
             {
-                meshRenderer.Material.DiffuseMap.Texture = tex;
-                meshRenderer.Material.DiffuseMap.Path = tex.Path;
+                meshRenderer.Material.DiffuseMap!.Texture = texture;
+                meshRenderer.Material.DiffuseMap.Path = texture.Path;
             }
 
             Width = measuredWidth;
@@ -106,12 +115,15 @@ public class TextElement : UIElement
         }
         catch (Exception ex)
         {
-            _logger?.LogError(ex, "Error initializing text element: {ex}", ex);
+            _logger.LogError(ex, "Error initializing text element: {ex}", ex);
         }
     }
 
     private void RenderVector(GL gl)
     {
+        if (!OperatingSystem.IsWindows())
+            throw new PlatformNotSupportedException("Vector rendering is currently only supported on Windows platforms.");
+
         try
         {
             // Layout per-glyph using metrics extractor and triangulate each glyph into a single mesh.
@@ -121,9 +133,10 @@ public class TextElement : UIElement
             var vertCount = 0u;
 
             // Determine font file path if available
-            Font? fontFile = null;
-            if (FontManager.Instance.TryGetFont(FontFamily, out var f))
-                fontFile = f;
+            if (!FontManager.Instance.TryGetFont(FontFamily, out Font? fontFile))
+            {
+                throw new InvalidOperationException($"Font family '{FontFamily}' not found in FontManager.");
+            }
 
             for (int i = 0; i < Text.Length; i++)
             {
@@ -132,7 +145,7 @@ public class TextElement : UIElement
 
                 if (!GlyphMeshCache.TryGet(glyphKey, out var cachedMesh, out var cachedAdvance, out var gwidth, out var gheight))
                 {
-                    var (glyph, advance) = GlyphMetricsExtractor.GetGlyphAndAdvance(fontFile?.FilePath, FontFamily, ch, FontSize);
+                    var (glyph, advance) = GlyphMetricsExtractor.GetGlyphAndAdvance(fontFile!.FilePath, FontFamily, ch, FontSize);
                     var tris = glyph.Triangulate().ToList();
                     if (tris.Count < 3)
                         continue;
@@ -157,7 +170,7 @@ public class TextElement : UIElement
                         indices.Add((uint)t);
                     }
 
-                    var mesh = GlyphMeshCache.GetOrCreate(gl, glyphKey, verts.ToArray(), indices.ToArray(), advance, 0, 0);
+                    var mesh = GlyphMeshCache.GetOrCreate(gl, glyphKey, [.. verts], [.. indices], advance, 0, 0);
                     cachedAdvance = advance;
                 }
 
@@ -165,14 +178,14 @@ public class TextElement : UIElement
                 float kern = 0f;
                 if (i + 1 < Text.Length)
                 {
-                    kern = GlyphMetricsExtractor.GetKerning(fontFile?.FilePath, FontFamily, ch, Text[i + 1], FontSize);
+                    kern = GlyphMetricsExtractor.GetKerning(fontFile!.FilePath, FontFamily, ch, Text[i + 1], FontSize);
                 }
 
                 // Fetch cached mesh vertices by re-obtaining the mesh (we stored verts earlier in cache as mesh only)
                 if (GlyphMeshCache.TryGet(glyphKey, out var meshObj, out var adv, out var w, out var h))
                 {
                     // Read mesh vertices by reflecting internal Mesh buffers is complex; instead, regenerate triangles for placement.
-                    var (glyph2, advance2) = GlyphMetricsExtractor.GetGlyphAndAdvance(fontFile?.FilePath, FontFamily, ch, FontSize);
+                    var (glyph2, advance2) = GlyphMetricsExtractor.GetGlyphAndAdvance(fontFile!.FilePath, FontFamily, ch, FontSize);
                     var tris2 = glyph2.Triangulate().ToList();
                     for (int t = 0; t < tris2.Count; t++)
                     {
@@ -207,13 +220,13 @@ public class TextElement : UIElement
 
             if (allVerts.Count >= 8 && allIndices.Count >= 3)
             {
-                var mesh = new Properties.Meshes.Mesh(gl, allVerts.ToArray(), allIndices.ToArray());
+                var mesh = new Mesh(gl, [.. allVerts], [.. allIndices]);
                 var white = new byte[] { 255, 255, 255, 255 };
-                var whiteTex = new Components.Properties.Textures.Texture(gl, white, 1, 1, path: $"<white:{Name}>");
-                var mat = new Components.Properties.Material($"text-vector-{Name}", whiteTex);
+                var whiteTex = new Texture(gl, white, 1, 1, path: $"<white:{Name}>");
+                var mat = new Material($"text-vector-{Name}", whiteTex);
 
-                _ = Components.RemoveAll(c => c is MeshRenderer);
-                Components.Add(new MeshRenderer(mesh, mat));
+                var model = new Model(gl, [mesh]);
+                Components.Add(new MeshRenderer(model, mat));
 
                 // Width is penX
                 Width = penX;
@@ -226,7 +239,7 @@ public class TextElement : UIElement
         catch (Exception ex)
         {
             // On any failure, fall through to bitmap raster fallback
-            _logger?.LogError(ex, "Error initializing text element: {ex}", ex);
+            _logger.LogError(ex, "Error initializing text element: {ex}", ex);
         }
     }
 

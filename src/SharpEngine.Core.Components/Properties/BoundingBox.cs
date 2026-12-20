@@ -1,6 +1,7 @@
-﻿using System.Numerics;
+﻿using SharpEngine.Core.Entities.Properties;
+using System.Numerics;
 
-namespace SharpEngine.Core.Entities.Properties;
+namespace SharpEngine.Core.Components.Properties;
 
 /// <summary>
 ///     Represents a bounding box of a game object.

@@ -1,3 +1,5 @@
+using SharpEngine.Core.UI.Text;
+using SharpEngine.Core.UI.Text.Glyphs;
 using System;
 using System.Collections.Generic;
 using System.Linq;
@@ -22,7 +24,7 @@ public class Glyph
     /// <summary>
     ///     Collection of contours. Each contour is a list of segments.
     /// </summary>
-    public List<List<GlyphSegment>> Contours { get; } = new();
+    public List<List<GlyphSegmentDto>> Contours { get; } = new();
 
     /// <summary>
     ///     Initializes a new instance of the <see cref="Glyph"/> class with the specified name.
@@ -38,7 +40,7 @@ public class Glyph
     ///     Adds a new contour to the glyph.
     /// </summary>
     /// <param name="segments">The segments that make up the contour.</param>
-    public void AddContour(IEnumerable<GlyphSegment> segments) => Contours.Add([.. segments]);
+    public void AddContour(IEnumerable<GlyphSegmentDto> segments) => Contours.Add([.. segments]);
 
     /// <summary>
     ///     Triangulates the glyph by flattening bezier contours and applying an ear-clipping triangulator per contour.

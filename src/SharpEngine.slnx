@@ -25,9 +25,6 @@
       <BuildType Solution="LauncherNonWindows|*" Project="Release" />
     </Project>
     <Project Path="SharpEngine.Core/SharpEngine.Core.csproj" />
-    <Project Path="SharpEngine.Dto/SharpEngine.Core.Dto.csproj">
-      <BuildType Solution="LauncherNonWindows|*" Project="Release" />
-    </Project>
   </Folder>
   <Folder Name="/Core/UI/">
     <Project Path="SharpEngine.Core.UI/SharpEngine.Core.UI.csproj" Id="3d4cca8d-c714-4e69-9ab8-d299d364af1d">

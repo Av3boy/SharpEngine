@@ -22,9 +22,9 @@ public partial class Shader
 
     private bool TrySetUniform<T>(string uniformName, T data, Action<int, T> setter)
     {
-        if (!_uniformLocations.TryGetValue(uniformName, out int location))
+        if (!UniformLocations.TryGetValue(uniformName, out int location))
         {
-            _logger.LogInformation("Uniform '{UniformName}' not found in shader '{ShaderName}'.", uniformName, Name);
+            Logger.LogInformation("Uniform '{UniformName}' not found in shader '{ShaderName}'.", uniformName, Name);
             return false;
         }
 
@@ -40,9 +40,16 @@ public partial class Shader
     /// </summary>
     /// <param name="name">The name of the uniform.</param>
     /// <param name="data">The data to set.</param>
+    /// <returns><see langword="true" /> when the uniform is set successfully; otherwise, <see langword="false" />.</returns>
     public bool SetInt(string name, int data)
         => TrySetUniform(name, data, GL.Uniform1);
 
+    /// <summary>
+    /// Sets a named shader uniform to the specified texture unit.
+    /// </summary>
+    /// <param name="name">The name of the shader uniform.</param>
+    /// <param name="textureUnit">The texture unit to assign.</param>
+    /// <returns><see langword="true" /> when the uniform is set successfully; otherwise, <see langword="false" />.</returns>
     public bool SetTextureUnit(string name, TextureUnitIndex textureUnit)
         => TrySetUniform(name, (int)textureUnit, GL.Uniform1);
 
@@ -51,6 +58,7 @@ public partial class Shader
     /// </summary>
     /// <param name="name">The name of the uniform.</param>
     /// <param name="data">The data to set.</param>
+    /// <returns><see langword="true" /> when the uniform is set successfully; otherwise, <see langword="false" />.</returns>
     public bool SetFloat(string name, float data)
         => TrySetUniform(name, data, GL.Uniform1);
 
@@ -65,6 +73,7 @@ public partial class Shader
     ///   The matrix is transposed before being sent to the shader unless <paramref name="transpose"/> is set to <see langword="false"/>.
     ///   </para>
     /// </remarks>
+    /// <returns><see langword="true" /> when the uniform is set successfully; otherwise, <see langword="false" />.</returns>
     public bool SetMatrix4(string name, Matrix4x4 data, bool transpose = true)
         => TrySetUniform(name, data, (uniform, d) => GL.UniformMatrix4(uniform, transpose, d.ToSpan()));
 
@@ -73,6 +82,7 @@ public partial class Shader
     /// </summary>
     /// <param name="name">The name of the uniform.</param>
     /// <param name="data">The data to set.</param>
+    /// <returns><see langword="true" /> when the uniform is set successfully; otherwise, <see langword="false" />.</returns>
     public bool SetVector2(string name, SharpEngine.Core.Numerics.Vector2 data)
         => TrySetUniform(name, (Vector2)data, GL.Uniform2);
 
@@ -81,6 +91,7 @@ public partial class Shader
     /// </summary>
     /// <param name="name">The name of the uniform.</param>
     /// <param name="data">The data to set.</param>
+    /// <returns><see langword="true" /> when the uniform is set successfully; otherwise, <see langword="false" />.</returns>
     public bool SetVector2(string name, Vector2 data)
         => TrySetUniform(name, data, GL.Uniform2);
 
@@ -89,9 +100,16 @@ public partial class Shader
     /// </summary>
     /// <param name="name">The name of the uniform.</param>
     /// <param name="data">The data to set.</param>
+    /// <returns><see langword="true" /> when the uniform is set successfully; otherwise, <see langword="false" />.</returns>
     public bool SetVector3(string name, Vector3 data)
         => TrySetUniform(name, data, GL.Uniform3);
 
+    /// <summary>
+    ///     Sets a Vector3 on this shader.
+    /// </summary>
+    /// <param name="name">The name of the shader uniform.</param>
+    /// <param name="data">The Vector3 value to set.</param>
+    /// <returns>true if the uniform was set successfully; otherwise, false.</returns>
     public bool SetVector3(string name, SharpEngine.Core.Numerics.Vector3 data)
         => TrySetUniform(name, (Vector3)data, GL.Uniform3);
 
@@ -100,6 +118,7 @@ public partial class Shader
     /// </summary>
     /// <param name="name">The name of the uniform.</param>
     /// <param name="data">The data to set.</param>
+    /// <returns><see langword="true" /> when the uniform is set successfully; otherwise, <see langword="false" />.</returns>
     public bool SetVector4(string name, Vector4 data)
         => TrySetUniform(name, data, GL.Uniform4);
 }

@@ -1,31 +1,9 @@
-﻿using SharpEngine.Core.Shaders;
-using Silk.NET.OpenGL;
+﻿using Silk.NET.OpenGL;
 using System.Numerics;
 using Shader = SharpEngine.Core.Shaders.Shader;
 using Texture = SharpEngine.Core.Components.Properties.Textures.Texture;
 
 namespace SharpEngine.Core.Components.Properties;
-
-public record TextureDto
-{
-    public TextureDto(string path, Texture? texture = null)
-    {
-        Path = path;
-        Texture = texture;
-    }
-
-    public string Path { get; set; }
-    public Texture? Texture { get; set; }
-}
-
-public enum TextureUnitIndex : int
-{
-    /// <summary>The texture unit for the diffuse map.</summary>
-    DIFFUSE_UNIT = 0,
-
-    /// <summary>The texture unit for the specular map.</summary>
-    SPECULAR_UNIT = 1
-}
 
 /// <summary>
 ///     Represents the material rendered onto a game object.
@@ -58,7 +36,11 @@ public class Material
 
     // Resolve dependency issue with GL to fix this.
     // public Shader Shader { get; init; }
-    public Shader Shader { get; set; }
+
+    /// <summary>
+    ///     Gets or sets the shader used to render the material.
+    /// </summary>
+    public Shader Shader { get; set; } = null!;
 
     /// <summary>Gets or sets the name of the material.</summary>
     public string Name { get; set; }
@@ -118,6 +100,7 @@ public class Material
     public void SetUniformValues(Shader shader)
     {
         // TODO: Get all shader uniforms and set their values automatically
+#pragma warning disable IDE0058 // Expression value is never used
 
         if (DiffuseMap is not null)
         {
@@ -135,5 +118,6 @@ public class Material
 
         shader.SetFloat("material.shininess", Shininess);
 
+#pragma warning restore IDE0058 // Expression value is never used
     }
 }

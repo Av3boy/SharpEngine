@@ -1,13 +1,21 @@
-﻿using Minecraft.Terrain;
-using Minecraft.Terrain.Block;
-using System;
+﻿using Minecraft.Terrain.Block;
 
 namespace Minecraft.Terrain.Layers;
 
+/// <summary>
+///     Generates a base terrain column for each position in a chunk.
+/// </summary>
+/// <remarks>Assigns grass at the surface, dirt within three blocks below it, stone beneath the dirt layer and at
+/// world height zero, and air above the surface.</remarks>
 public sealed class BaseTerrainPass : IChunkGenerationLayer
 {
     private const int DirtDepth = 3;
 
+    /// <summary>
+    ///     Generates terrain for each column in the specified chunk.
+    /// </summary>
+    /// <param name="context">The context used to determine world-to-local height coordinates.</param>
+    /// <param name="chunk">The chunk whose terrain columns are generated.</param>
     public void Generate(ChunkGenerationContext context, ChunkData chunk)
     {
         for (int x = 0; x < chunk.Size; x++)
@@ -52,8 +60,6 @@ public sealed class BaseTerrainPass : IChunkGenerationLayer
         };
     }
 
-    private static int WorldYToLocalY(ChunkGenerationContext context, int worldY)
-    {
-        return worldY - context.MinY;
-    }
+    private static int WorldYToLocalY(ChunkGenerationContext context, int worldY) 
+        => worldY - context.MinY;
 }
