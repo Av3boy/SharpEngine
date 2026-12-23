@@ -5,7 +5,7 @@ namespace SharpEngine.Core.UI.Entities;
 /// <summary>
 ///     Represents a UI element that can be dragged.
 /// </summary>
-public class DraggableUIElement : UIElement, IClickable
+public abstract class DraggableUIElement : UIElement, IClickable
 {
     private bool _isDragging;
 

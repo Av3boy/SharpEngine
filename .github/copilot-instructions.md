@@ -16,6 +16,12 @@ Coding style and change guidance
 
 - Exception handling rule: do not use empty catch blocks. Every catch block must handle the exception appropriately; at minimum it must log the caught exception (including exception type and message). Swallowing exceptions silently is forbidden. Prefer catching specific exception types and rethrowing or wrapping as needed. For library code, include context in the log message to aid debugging.
 
+AI-assisted changes and documentation
+- Before completing any AI-assisted change, check the affected behavior, public API, examples, workflows, and configuration against the repository documentation and the `SharpEngine-Docs` documentation when available.
+- Identify any documentation that would become inaccurate, incomplete, or missing as a result of the change.
+- Before updating documentation, ask the user whether the documentation should be updated. Clearly state which documentation is affected and why.
+- If the user declines documentation updates, leave them unchanged and report the outstanding documentation impact in the final summary.
+
 Issue and repository inquiries
 - When a user asks about an issue, the agent should check the repository's GitHub Issues list first and reference any relevant issues.
 - If the agent cannot access GitHub Issues (network restrictions, lack of permissions, or API limits), clearly inform the user that Issues could not be checked and that the agent will fall back to local code inspection only after notifying the user.
