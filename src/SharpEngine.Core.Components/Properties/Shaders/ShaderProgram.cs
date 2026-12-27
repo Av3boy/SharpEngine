@@ -57,13 +57,13 @@ public abstract class ShaderProgram : IDisposable
         // Load and compile shader
         if (!LoadShader(ShaderType.VertexShader, vertPath, out uint vertexShader))
         {
-            Logger.LogError("Unable to load vertex shader from {Path}", vertPath);
+            Logger.LogError("Unable to load vertex shader from '{Path}'.", vertPath);
             return;
         }
 
         if (!LoadShader(ShaderType.FragmentShader, fragPath, out uint fragmentShader))
         {
-            Logger.LogError("Unable to load fragment shader from {Path}", fragPath);
+            Logger.LogError("Unable to load fragment shader from '{Path}'.", fragPath);
             return;
         }
         // These two shaders must then be merged into a shader program, which can then be used by OpenGL.
@@ -112,7 +112,7 @@ public abstract class ShaderProgram : IDisposable
     {
         if (!File.Exists(shaderPath))
         {
-            Logger.LogInformation("Shader file not found: {Path}", shaderPath);
+            Logger.LogInformation("{Type} shader file not found from path: '{Path}'.", shaderType, string.IsNullOrWhiteSpace(shaderPath) ? "<No path specified>" : shaderPath);
 
             shaderProgram = 0;
             return false;
@@ -121,7 +121,7 @@ public abstract class ShaderProgram : IDisposable
         string shaderSource = File.ReadAllText(shaderPath);
         shaderSource = ProcessIncludes(shaderSource, Path.GetDirectoryName(shaderPath)!);
 
-        // GL.CreateShader will create an empty shader (obviously). The ShaderType enum denotes which type of shader will be created.
+        // Create an empty shader of type 'shaderType'.
         shaderProgram = GL.CreateShader(shaderType);
         GL.ShaderSource(shaderProgram, shaderSource);
 
