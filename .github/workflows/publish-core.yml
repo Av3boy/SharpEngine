@@ -1,9 +1,8 @@
 name: Publish Core
 
+# Manual only: the packages are not ready to be published for open source consumers yet.
 on:
-  push:
-    branches:
-      - main
+  workflow_dispatch:
 
 jobs:
   publish:
