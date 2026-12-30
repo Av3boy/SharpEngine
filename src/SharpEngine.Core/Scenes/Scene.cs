@@ -1,12 +1,12 @@
 using Microsoft.Extensions.Logging;
-
 using SharpEngine.Telemetry;
 using SharpEngine.IO;
 
 using System;
 using System.Collections.Generic;
-using System.Linq;
-using System.Threading.Tasks;
+using SharpEngine.Core.Numerics;
+using System.IO;
+using System.Text.Json.Serialization;
 using SharpEngine.Core.Components.Properties;
 
 namespace SharpEngine.Core.Scenes;
@@ -16,35 +16,56 @@ namespace SharpEngine.Core.Scenes;
 /// </summary>
 public class Scene : SaveableFile<Scene>
 {
-    private static readonly ILogger<Scene> Logger = LoggingExtensions.CreateLogger<Scene>();
+    private static readonly ILogger<Scene> _logger = LoggingExtensions.CreateLogger<Scene>();
 
     /// <summary>The file extension by which saved scenes are associated with.</summary>
     public const string SceneFileExtension = "sharpscene";
 
-    /// <summary>
-    ///     Initializes a new instance of <see cref="Scene"/>.
-    /// </summary>
-    public Scene()
-    {
-        Name = "New Scene";
-        // ensure root and its current subtree know which scene they belong to
-        Root.SetSceneRecursive(this);
-    }
+    /// <summary>The file used by scenes that haven't been given a save location.</summary>
+    private static readonly string DefaultSceneFile = Path.Combine(AppContext.BaseDirectory, $"NewScene.{SceneFileExtension}");
 
     /// <summary>
     ///     Initializes a new instance of <see cref="Scene"/>.
     /// </summary>
-    /// <param name="sceneFile"></param>
+    [Obsolete("Scenes should always be initialized on disc for persistence. Use Scene(string sceneFile) instead.")]
+    public Scene() : this(DefaultSceneFile) { }
+
+    /// <summary>
+    ///     Initializes a new instance of <see cref="Scene"/>.
+    /// </summary>
+    /// <remarks>
+    ///     This does not access the contents of the file. The file is created or overwritten when the scene is saved.
+    /// </remarks>
+    /// <param name="sceneFile">The path to the scene file.</param>
     public Scene(string sceneFile)
     {
+        if (sceneFile != DefaultSceneFile && !File.Exists(sceneFile))
+        {
+            _logger.LogError("Scene file '{SceneFile}' does not exist. Using '{DefaultSceneFile}' instead.", sceneFile, DefaultSceneFile);
+
+            // TODO: Ask the user where the scene file should be saved.
+            // For now, we are just going to use a temporary file path.
+            sceneFile = DefaultSceneFile;
+        }
+
         SetFileFullPath(sceneFile);
+
+        // Ensure root and its current subtree know which scene they belong to
         Root.SetSceneRecursive(this);
     }
 
     /// <summary>
     ///     Gets or sets the root node of the scene.
     /// </summary>
-    public SceneNode Root { get; set; } = new EmptyNode<Transform, SharpEngine.Core.Numerics.Vector3>("Root");
+    public SceneNode Root
+    {
+        get;
+        set
+        {
+            field = value;
+            field.SetSceneRecursive(this);
+        }
+    } = new EmptyNode<Transform, Vector3>("Root");
 
     /// <summary>Gets or sets the nodes in the scene.</summary>
     private List<SceneNode> Nodes { get; set; } = new List<SceneNode>();
@@ -54,11 +75,13 @@ public class Scene : SaveableFile<Scene>
 
     /// <summary>Gets or sets the active element in the scene.</summary>
     /// <remarks>Editor only.</remarks>
+    [JsonIgnore]
     public SceneNode? ActiveElement { get; set; }
 
     /// <summary>
     ///     Revision counter incremented when the scene structure changes.
     /// </summary>
+    [JsonIgnore]
     public int Revision { get; private set; }
 
     /// <summary>

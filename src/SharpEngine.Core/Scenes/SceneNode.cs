@@ -1,5 +1,4 @@
 using Microsoft.Extensions.Logging;
-
 using SharpEngine.Core.Components.Properties;
 using SharpEngine.Core.Entities.Views;
 using SharpEngine.Core.Numerics;
@@ -11,6 +10,7 @@ using Silk.NET.OpenGL;
 
 using System;
 using System.Collections.Generic;
+using System.Text.Json.Serialization;
 using System.Threading.Tasks;
 using System.Xml.Linq;
 
@@ -19,6 +19,7 @@ namespace SharpEngine.Core.Scenes;
 /// <summary>
 ///     Represents a node in the scene.
 /// </summary>
+[JsonConverter(typeof(SceneNodeJsonConverter))]
 public abstract class SceneNode
 {
     /// <summary>Gets a new empty node.</summary>
