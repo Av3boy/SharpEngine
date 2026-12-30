@@ -18,12 +18,12 @@ public class Mesh : IDisposable
     /// <summary>
     ///     Gets or sets an identifying name for the mesh.
     /// </summary>
+    [InspectorField]
     public string Name { get; set; } = "New Mesh";
 
     /// <summary>
     ///     Gets or sets the mesh vertices as an array of floats.
     /// </summary>
-    [Inspector(DisplayInInspector = false)]
     public float[] Vertices { get; set; } = [];
 
     /// <summary>
@@ -34,7 +34,6 @@ public class Mesh : IDisposable
     /// <summary>
     ///     Gets or sets the mesh normals as an array of floats.
     /// </summary>
-    [Inspector(DisplayInInspector = false)]
     public float[] Normals { get; set; } = [];
 
     /// <summary>
@@ -45,7 +44,6 @@ public class Mesh : IDisposable
     /// <summary>
     ///     Gets or sets the mesh texture UV coordinates as an array of floats.
     /// </summary>
-    [Inspector(DisplayInInspector = false)]
     public float[] TextureCoordinates { get; set; } = [];
 
     /// <summary>
@@ -56,7 +54,6 @@ public class Mesh : IDisposable
     /// <summary>
     ///     Gets or sets the indices of the mesh as an array of unsigned integers.
     /// </summary>
-    [Inspector(DisplayInInspector = false)]
     public uint[] Indices { get; set; } = [];
 
     /// <summary>

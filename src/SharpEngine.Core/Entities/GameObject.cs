@@ -1,6 +1,5 @@
 using SharpEngine.Core.Attributes;
 using SharpEngine.Core.Components.Properties.Meshes;
-using SharpEngine.Core.Entities.Interfaces;
 using SharpEngine.Core.Entities.Views;
 using SharpEngine.Core.Interfaces;
 using SharpEngine.Core.Numerics;
@@ -10,8 +9,6 @@ using SharpEngine.Core.Windowing;
 using Shader = SharpEngine.Core.Shaders.Shader;
 
 using System;
-using System.Collections.Generic;
-using System.Linq;
 using System.Threading.Tasks;
 using SharpEngine.Core.Entities.Components;
 using SharpEngine.Core.Components.Properties;
@@ -45,6 +42,7 @@ public class GameObject : EmptyNode<Transform, Vector3>, IRenderable
     /// <summary>
     ///    Gets or sets the transform of the game object.
     /// </summary>
+    [InspectorField]
     public override Transform Transform
     {
         get => _transform;
@@ -60,7 +58,6 @@ public class GameObject : EmptyNode<Transform, Vector3>, IRenderable
     /// <summary>
     ///     Gets the bounding box of the game object.
     /// </summary>
-    [Inspector(DisplayInInspector = false)]
     public BoundingBox BoundingBox { get; set; } = new BoundingBox(System.Numerics.Vector3.Zero, System.Numerics.Vector3.Zero);
 
     /// <summary>

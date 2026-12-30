@@ -1,4 +1,5 @@
-﻿using SharpEngine.Core.Numerics;
+﻿using SharpEngine.Core.Attributes;
+using SharpEngine.Core.Numerics;
 using Matrix4x4 = System.Numerics.Matrix4x4;
 
 namespace SharpEngine.Core.Components.Properties;
@@ -25,16 +26,19 @@ public class Transform : ITransform<Vector3>
     /// <summary>
     ///     Gets or sets the position of the game object.
     /// </summary>
+    [InspectorField]
     public Vector3 Position { get; set; }
 
     /// <summary>
     ///     Gets or sets the scale of the game object.
     /// </summary>
+    [InspectorField]
     public Vector3 Scale { get; set; } = new(1, 1, 1);
 
     /// <summary>
     ///     Gets or sets the rotation of the game object.
     /// </summary>
+    [InspectorField]
     public Quaternion Rotation { get; set; } = new();
 
     /// <summary>
