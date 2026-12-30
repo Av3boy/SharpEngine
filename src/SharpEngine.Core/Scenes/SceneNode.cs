@@ -1,6 +1,6 @@
 using Microsoft.Extensions.Logging;
 
-using SharpEngine.Core.Entities.Properties;
+using SharpEngine.Core.Components.Properties;
 using SharpEngine.Core.Entities.Views;
 using SharpEngine.Core.Numerics;
 using SharpEngine.Core.Windowing;

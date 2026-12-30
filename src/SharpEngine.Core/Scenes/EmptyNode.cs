@@ -1,5 +1,5 @@
+using SharpEngine.Core.Components.Properties;
 using SharpEngine.Core.Entities.Interfaces;
-using SharpEngine.Core.Entities.Properties;
 using SharpEngine.Core.Numerics;
 
 using System.Collections.Generic;

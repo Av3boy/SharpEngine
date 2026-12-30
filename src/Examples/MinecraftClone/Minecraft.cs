@@ -6,8 +6,8 @@ using Minecraft.Terrain.Layers;
 
 using SharpEngine.Core;
 using SharpEngine.Core.Abstractions;
+using SharpEngine.Core.Components.Properties;
 using SharpEngine.Core.Entities;
-using SharpEngine.Core.Entities.Properties;
 using SharpEngine.Core.Enums;
 using SharpEngine.Core.Interfaces;
 using SharpEngine.Core.Numerics;

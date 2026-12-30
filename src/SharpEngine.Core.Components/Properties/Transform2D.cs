@@ -1,7 +1,7 @@
 ﻿using System.Numerics;
 using Vector2 = SharpEngine.Core.Numerics.Vector2;
 
-namespace SharpEngine.Core.Entities.Properties;
+namespace SharpEngine.Core.Components.Properties;
 
 /// <summary>
 ///     Represents a game object transformation in 2D space.

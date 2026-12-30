@@ -1,7 +1,6 @@
 using SharpEngine.Core.Attributes;
 using SharpEngine.Core.Components.Properties.Meshes;
 using SharpEngine.Core.Entities.Interfaces;
-using SharpEngine.Core.Entities.Properties;
 using SharpEngine.Core.Entities.Views;
 using SharpEngine.Core.Interfaces;
 using SharpEngine.Core.Numerics;

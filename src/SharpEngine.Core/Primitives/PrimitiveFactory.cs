@@ -1,6 +1,6 @@
-﻿using SharpEngine.Core.Components.Properties.Meshes;
+﻿using SharpEngine.Core.Components.Properties;
+using SharpEngine.Core.Components.Properties.Meshes;
 using SharpEngine.Core.Entities;
-using SharpEngine.Core.Entities.Properties;
 using SharpEngine.Core.Numerics;
 using System;
 
@@ -44,5 +44,4 @@ public static class PrimitiveFactory
             Transform = new Transform(position),
         };
     }
-
 }

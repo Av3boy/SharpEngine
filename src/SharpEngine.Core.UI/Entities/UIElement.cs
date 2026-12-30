@@ -1,4 +1,3 @@
-using SharpEngine.Core.Entities.Properties;
 using SharpEngine.Core.Entities.Properties.Meshes;
 using SharpEngine.Core.Entities.Views;
 using SharpEngine.Core.Interfaces;
@@ -13,6 +12,7 @@ using Vector2 = SharpEngine.Core.Numerics.Vector2;
 
 using Silk.NET.OpenGL;
 using System.Numerics;
+using SharpEngine.Core.Components.Properties;
 
 namespace SharpEngine.Core.UI.Entities;
 

@@ -1,7 +1,7 @@
 ﻿using SharpEngine.Core.Numerics;
 using Matrix4x4 = System.Numerics.Matrix4x4;
 
-namespace SharpEngine.Core.Entities.Properties;
+namespace SharpEngine.Core.Components.Properties;
 
 /// <summary>
 ///     Represents a game object transformation in 3D space.

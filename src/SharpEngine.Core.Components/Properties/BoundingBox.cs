@@ -1,5 +1,4 @@
-﻿using SharpEngine.Core.Entities.Properties;
-using System.Numerics;
+﻿using System.Numerics;
 
 namespace SharpEngine.Core.Components.Properties;
 
