@@ -1,12 +1,14 @@
 ﻿using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Logging;
+using Microsoft.Extensions.Options;
 
 using SharpEngine.Core.Windowing;
 
 using System;
 using System.Linq;
 using System.Threading;
+using System.Threading.Tasks;
 using SharpEngine.Core.Handlers;
 using SharpEngine.Core.Abstractions;
 
@@ -35,9 +37,33 @@ public class App
     /// <summary>
     ///     Runs the application by resolving required services and starting either a window or a main processing loop.
     /// </summary>
+    /// <remarks>
+    ///     All services are disposed before this method returns or throws, so that e.g. buffered log messages are written.
+    ///     The application can't be run again afterwards.
+    /// </remarks>
     /// <param name="cancellationToken">Signals that the operation should be canceled.</param>
-    public void Run(CancellationToken cancellationToken)
+    /// <exception cref="OptionsValidationException">Thrown when options registered with <c>ValidateOnStart</c> are invalid.</exception>
+    public async Task RunAsync(CancellationToken cancellationToken)
     {
+        try
+        {
+            await RunEngineAsync(cancellationToken);
+        }
+        catch
+        {
+            // Not a finally block, as those aren't guaranteed to run when the exception is never handled.
+            await DisposeServicesAsync();
+            throw;
+        }
+
+        await DisposeServicesAsync();
+    }
+
+    private async Task RunEngineAsync(CancellationToken cancellationToken)
+    {
+        // Runs the validation of all options registered with ValidateOnStart. Only registered when there are any.
+        _serviceProvider.GetService<IStartupValidator>()?.Validate();
+
         var logger = _serviceProvider.GetService<ILogger<App>>()!;
 
         var game = _serviceProvider.GetService<Game>();
@@ -67,5 +93,14 @@ public class App
     /// <summary>
     ///     Runs the application without a <see cref="CancellationToken"/>.
     /// </summary>
-    public void Run() => Run(CancellationToken.None);
+    public Task RunAsync() => RunAsync(CancellationToken.None);
+
+    private async Task DisposeServicesAsync()
+    {
+        // The engine handlers can only be disposed asynchronously; disposing the provider synchronously would throw.
+        if (_serviceProvider is IAsyncDisposable asyncDisposable)
+            await asyncDisposable.DisposeAsync().AsTask();
+        else
+            (_serviceProvider as IDisposable)?.Dispose();
+    }
 }

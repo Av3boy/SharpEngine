@@ -8,6 +8,7 @@ using SharpEngine.Core.Interfaces;
 using SharpEngine.Core.Renderers;
 using SharpEngine.Core.Scenes;
 using SharpEngine.Core.UI.Renderers;
+using System.Threading.Tasks;
 
 namespace Minecraft;
 
@@ -16,13 +17,13 @@ namespace Minecraft;
 /// </summary>
 public static class Program
 {
-    private static void Main()
+    private static async Task Main()
     {
         var builder = new AppBuilder()
             .ConfigureServices(ConfigureServices);
 
         var app = builder.Build();
-        app.Run();
+        await app.RunAsync();
     }
 
     private static void ConfigureServices(IServiceCollection services)
