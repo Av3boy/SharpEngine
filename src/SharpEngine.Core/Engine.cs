@@ -23,6 +23,8 @@ public class Engine
     /// </summary>
     public EngineServiceManager ServicesManager { get; private set; } = new();
 
+    private static readonly TimeSpan _shutdownTimeout = TimeSpan.FromSeconds(5);
+
     private bool _initialized = false;
     private readonly ILogger _logger;
     private readonly CancellationTokenSource _cancellationTokenSource = new();
@@ -38,6 +40,7 @@ public class Engine
     /// <summary>
     ///     Initializes the engine for use.
     /// </summary>
+    /// <remarks>Blocks the calling thread until the engine is stopped.</remarks>
     public void Initialize()
     {
         _logger.LogDebug("Initializing engine...");
@@ -50,10 +53,11 @@ public class Engine
 
         ServicesManager.StartHandlers(_cancellationTokenSource);
 
-        while (!_cancellationTokenSource.Token.IsCancellationRequested)
-        {
+        _ = _cancellationTokenSource.Token.WaitHandle.WaitOne();
 
-        }
+        // Let the handlers finish what they are doing, e.g. writing a file, before the process exits.
+        using var timeout = new CancellationTokenSource(_shutdownTimeout);
+        ServicesManager.StopAllAsync(timeout.Token).GetAwaiter().GetResult();
     }
 
     /// <summary>

@@ -57,12 +57,20 @@ public class WindowHandler : EngineHandler
     /// <param name="token">A <see cref="CancellationToken"/> that, when cancelled, ends the loop.</param>
     protected override async Task ExecuteAsync(CancellationToken token)
     {
-        while (!token.IsCancellationRequested)
+        try
         {
-            for (int i = 0; i < _windows.Count; i++)
-                UpdateWindow(ref i);
+            while (!token.IsCancellationRequested)
+            {
+                for (int i = 0; i < _windows.Count; i++)
+                    UpdateWindow(ref i);
 
-            DequeueWindows();
+                DequeueWindows();
+            }
+        }
+        finally
+        {
+            // Without windows there is no way for the user to exit, so never leave the engine running after a failure.
+            _cancellationTokenSource?.Cancel();
         }
 
         foreach (var window in _windows)
@@ -88,12 +96,14 @@ public class WindowHandler : EngineHandler
             return;
 
         window.DoEvents();
-        window.DoUpdate();
-        window.DoRender();
 
-        // TODO: When the last window is closed, the engine should be notified to stop running.
-        // It is not currently working.
-        if (window.CurrentWindow?.IsClosing ?? false)
+        if (!window.IsClosing)
+            window.DoUpdate();
+
+        if (!window.IsClosing)
+            window.DoRender();
+
+        if (window.IsClosing)
         {
             window.Reset();
             window.Dispose();
@@ -117,9 +127,8 @@ public class WindowHandler : EngineHandler
 
         while (_windowQueue.TryDequeue(out var window))
         {
+            // The window is updated by the handler's own loop. Window.Run would block all other windows until this one is closed.
             window.Initialize();
-            window.Run();
-
             _windows.Add(window);
         }
     }
