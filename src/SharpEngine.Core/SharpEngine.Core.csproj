@@ -4,7 +4,7 @@
     <LangVersion>preview</LangVersion>
     <TargetFramework>$(DotNetTargetFramework)</TargetFramework>
 
-    <Description>Everything needed to build games using a purely C# game engine.</Description>
+    <Description>Everything needed to build games using the pure C# game engine 'SharpEngine'.</Description>
     
     <Platforms>AnyCPU;x64;x86</Platforms>
     <GeneratePackageOnBuild>$(GenerateNuGetPackages)</GeneratePackageOnBuild>
@@ -20,6 +20,12 @@
 
   </PropertyGroup>
 
+  <!-- Files shown on the NuGet package page -->
+  <ItemGroup>
+    <None Include="..\..\README.md" Pack="true" PackagePath="/" Link=".supporting-files\README.md" />
+  </ItemGroup>
+
+  <!-- Required dependencies -->
   <ItemGroup>    
     <PackageReference Include="Silk.NET.OpenGL.Extensions.ImGui" Version="2.23.0" />
     <PackageReference Include="Silk.NET.Input" Version="2.23.0" />
