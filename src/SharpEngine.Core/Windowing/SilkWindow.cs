@@ -15,9 +15,6 @@ using System.Numerics;
 
 namespace SharpEngine.Core.Windowing;
 
-// TODO: The warnings produced by enabling this need to be implemented.
-#pragma warning disable CS0067 // Event is required by IWindow but not used by this implementation
-
 internal sealed class WindowNotInitializedException : Exception
 {
     public WindowNotInitializedException(SilkWindow window) : base($"Window '{window.Title}' not initialized.") { }
