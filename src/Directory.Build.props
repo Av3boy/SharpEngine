@@ -1,4 +1,10 @@
 <Project>
+
+  <!-- Import the workspace settings when this repository is checked out as a part of the internal development workspace. -->
+  <PropertyGroup>
+    <SharpEngineWorkspaceProps>$([MSBuild]::GetPathOfFileAbove('SharpEngine.Workspace.props', '$(MSBuildThisFileDirectory)../'))</SharpEngineWorkspaceProps>
+  </PropertyGroup>
+  <Import Project="$(SharpEngineWorkspaceProps)" Condition="'$(SharpEngineWorkspaceProps)' != ''" />
   
   <!-- Solution target framework versions -->
   <PropertyGroup>

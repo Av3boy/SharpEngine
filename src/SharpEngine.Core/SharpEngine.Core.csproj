@@ -32,12 +32,24 @@
     <PackageReference Include="System.IO.Abstractions" Version="23.1.1" />
   </ItemGroup>
 
-  <ItemGroup>
+  <!-- By default, use the NuGet packages of the shared projects -->
+  <ItemGroup Condition="'$(UseLocalProjectReferences)' != 'true'">
     <PackageReference Include="SharpEngine.IO" Version="1.0.0" />
     <PackageReference Include="SharpEngine.Shared" Version="1.0.0" />
     <PackageReference Include="SharpEngine.Telemetry" Version="1.0.0" />
     <PackageReference Include="SharpEngine.Numerics" Version="1.0.0" />
+  </ItemGroup>
 
+  <!-- In the development workspace, use the source of the shared projects -->
+  <ItemGroup Condition="'$(UseLocalProjectReferences)' == 'true'">
+    <ProjectReference Include="..\..\..\SharpEngine-Shared\SharpEngine.IO\SharpEngine.IO.csproj" />
+    <ProjectReference Include="..\..\..\SharpEngine-Shared\SharpEngine.Shared\SharpEngine.Shared.csproj" />
+    <ProjectReference Include="..\..\..\SharpEngine-Shared\SharpEngine.Telemetry\SharpEngine.Telemetry.csproj" />
+    <ProjectReference Include="..\..\..\SharpEngine-Shared\SharpEngine.Numerics\SharpEngine.Numerics.csproj" />
+  </ItemGroup>
+
+  <!-- These projects are always included -->
+  <ItemGroup>
     <ProjectReference Include="..\SharpEngine.Core.Components\SharpEngine.Core.Components.csproj" />
     <ProjectReference Include="..\SharpEngine.Core.Defaults\SharpEngine.Core.Defaults.csproj" />
   </ItemGroup>

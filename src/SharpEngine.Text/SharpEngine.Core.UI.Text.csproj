@@ -21,8 +21,17 @@
     </PackageReference>
   </ItemGroup>
 
-  <ItemGroup>
+  <!-- By default, use the NuGet packages of the shared projects -->
+  <ItemGroup Condition="'$(UseLocalProjectReferences)' != 'true'">
     <PackageReference Include="SharpEngine.Telemetry" Version="1.0.0" />
+  </ItemGroup>
+
+  <!-- In the development workspace, use the source of the shared projects -->
+  <ItemGroup Condition="'$(UseLocalProjectReferences)' == 'true'">
+    <ProjectReference Include="..\..\..\SharpEngine-Shared\SharpEngine.Telemetry\SharpEngine.Telemetry.csproj" />
+  </ItemGroup>
+
+  <ItemGroup>
     <ProjectReference Include="..\SharpEngine.Core.Components\SharpEngine.Core.Components.csproj" />
     <ProjectReference Include="..\SharpEngine.Core.Defaults\SharpEngine.Core.Defaults.csproj" />
     <ProjectReference Include="..\SharpEngine.Core.UI\SharpEngine.Core.UI.csproj" />
