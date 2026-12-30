@@ -49,7 +49,15 @@ public class Window : SilkWindow
     /// <summary>
     ///     The scene that is currently being rendered.
     /// </summary>
-    protected Scene Scene { get; private set; }
+    protected Scene Scene => SceneManager.ActiveScene;
+
+    /// <summary>
+    ///     Gets the manager that switches the scene shown in the window. Several windows can share the same one.
+    /// </summary>
+    public SceneManager SceneManager { get; }
+
+    // The scene the renderers use. Compared for each window, as only one of the windows sharing a scene manager switches the scene.
+    private Scene? _renderedScene;
 
     private GL? _gl;
     private static GL? _sharedGl;
@@ -75,7 +83,7 @@ public class Window : SilkWindow
     /// </summary>
     /// <param name="game">The game instance.</param>
     public Window(Game game)
-        : this(game.Scene, game.Camera.Settings, logger: null, renderers: null) { }
+        : this(game.SceneManager, game.Camera.Settings) { }
 
     /// <summary>
     ///     Initializes a new instance of <see cref="Window"/>.
@@ -103,7 +111,7 @@ public class Window : SilkWindow
     /// <param name="logger">The logger for the window. When <see langword="null"/>, a default logger will be used.</param>
     /// <param name="renderers">The renderers for the window.</param>
     public Window(CameraView camera, Scene scene, IViewSettings settings, ILogger<Window>? logger = null, IEnumerable<RendererBase>? renderers = null)
-        : this(scene, settings, camera, logger, renderers) { }
+        : this(new SceneManager(scene), settings, camera, logger, renderers) { }
 
     /// <summary>
     ///     Initializes a new instance of <see cref="Window"/>.
@@ -117,8 +125,19 @@ public class Window : SilkWindow
     /// <param name="logger">The logger for the window. When <see langword="null"/>, a default logger will be used.</param>
     /// <param name="renderers">The renderers for the window.</param>
     public Window(Scene scene, IViewSettings settings, CameraView? camera = null, ILogger<Window>? logger = null, IEnumerable<RendererBase>? renderers = null)
+        : this(new SceneManager(scene), settings, camera, logger, renderers) { }
+
+    /// <summary>
+    ///     Initializes a new instance of <see cref="Window"/> that always shows the active scene.
+    /// </summary>
+    /// <param name="sceneManager">Contains the scene to show.</param>
+    /// <param name="settings">The settings for the window.</param>
+    /// <param name="camera">The camera the window should render from. When <see langword="null"/>, a default camera will be used.</param>
+    /// <param name="logger">The logger for the window. When <see langword="null"/>, a default logger will be used.</param>
+    /// <param name="renderers">The renderers for the window.</param>
+    public Window(SceneManager sceneManager, IViewSettings settings, CameraView? camera = null, ILogger<Window>? logger = null, IEnumerable<RendererBase>? renderers = null)
     {
-        Scene = scene;
+        SceneManager = sceneManager;
         Settings = settings;
         Camera = camera ?? new(Vector3.One, settings);
         _logger = logger ?? LoggingExtensions.CreateLogger<Window>();
@@ -190,10 +209,13 @@ public class Window : SilkWindow
 
             GetGL().ClearColor(BackgroundColor.X, BackgroundColor.Y, BackgroundColor.Z, BackgroundColor.W);
 
+            SceneManager.IsShown = true;
             _renderers = RendererManager.CreateRenderers(Camera, Scene);
+            _renderedScene = Scene;
 
             foreach (var renderer in _renderers)
             {
+                renderer.SetScene(Scene);
                 renderer.AttachWindow(this);
                 renderer.Initialize();
             }
@@ -232,6 +254,8 @@ public class Window : SilkWindow
 
         try
         {
+            UpdateScene();
+
             // TODO: Figure out a better place for this check so we are able to reduce the time a frame takes to execute
             // Scene.Root.Children.Iterate(node => node.OnInitialized(_gl));
 
@@ -277,6 +301,18 @@ public class Window : SilkWindow
         }
     }
 
+    private void UpdateScene()
+    {
+        SceneManager.ApplyPendingScene();
+
+        if (_renderedScene == Scene)
+            return;
+
+        _renderedScene = Scene;
+        foreach (var renderer in _renderers)
+            renderer.SetScene(Scene);
+    }
+
     /// <summary>
     ///     Toggles the renderer between wireframe and fill mode.
     /// </summary>
@@ -314,11 +350,11 @@ public class Window : SilkWindow
     }
 
     /// <summary>
-    ///     Sets the current scene.
+    ///     Sets the current scene. While the window is running, it's switched at the start of the next frame.
     /// </summary>
     /// <param name="scene">The contents of the new scene.</param>
     protected virtual void SetScene(Scene scene)
-        => Scene = scene;
+        => SceneManager.Load(scene);
 
     /// <inheritdoc cref="Matrix4x4.CreateOrthographicOffCenter" />
     public Matrix4x4 CreateOrthographicOffCenter()

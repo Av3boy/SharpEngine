@@ -1,4 +1,5 @@
 using SharpEngine.Core.Interfaces;
+using SharpEngine.Core.Scenes;
 using SharpEngine.Core.Windowing;
 
 using System;
@@ -48,6 +49,13 @@ public abstract class RendererBase : IDisposable
     /// </summary>
     /// <param name="window">The attached window.</param>
     protected virtual void OnWindowAttached(Window window) { }
+
+    /// <summary>
+    ///     Changes the scene the renderer draws.
+    /// </summary>
+    /// <remarks>Called on the thread of the window, before the first frame of the new scene.</remarks>
+    /// <param name="scene">The scene to render from now on.</param>
+    public virtual void SetScene(Scene scene) { }
 
     /// <summary>
     ///     Initializes the renderer.

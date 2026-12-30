@@ -25,7 +25,7 @@ public abstract class Game
     /// </remarks>
     public Game()
     {
-        Scene = new Scene();
+        SceneManager = new SceneManager(new Scene());
         Camera = new(new Vector3(0), new DefaultViewSettings());
     }
 
@@ -37,7 +37,7 @@ public abstract class Game
     /// </remarks>
     public Game(Scene scene)
     {
-        Scene = scene;
+        SceneManager = new SceneManager(scene);
         Camera = new(new Vector3(0), new DefaultViewSettings());
     }
 
@@ -45,8 +45,16 @@ public abstract class Game
     ///     Initializes a new instance of the <see cref="Game" />.
     /// </summary>
     public Game(Scene scene, CameraView camera)
+        : this(new SceneManager(scene), camera) { }
+
+    /// <summary>
+    ///     Initializes a new instance of the <see cref="Game" /> that uses an existing scene manager.
+    /// </summary>
+    /// <param name="sceneManager">Contains the scene of the game.</param>
+    /// <param name="camera">The camera of the game.</param>
+    public Game(SceneManager sceneManager, CameraView camera)
     {
-        Scene = scene;
+        SceneManager = sceneManager;
         Camera = camera;
     }
 
@@ -61,9 +69,14 @@ public abstract class Game
     public CameraView Camera { get; set; } = CameraView.CreateDefault();
 
     /// <summary>
+    ///     Gets the manager that loads other scenes while the game is running.
+    /// </summary>
+    public SceneManager SceneManager { get; }
+
+    /// <summary>
     ///     Gets or sets the scene loaded in the game.
     /// </summary>
-    public Scene Scene { get; init; }
+    public Scene Scene { get => SceneManager.ActiveScene; init => SceneManager.Load(value); }
 
     /// <summary>
     ///     Gets the main window.

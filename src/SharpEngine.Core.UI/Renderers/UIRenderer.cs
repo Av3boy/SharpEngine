@@ -16,7 +16,7 @@ namespace SharpEngine.Core.UI.Renderers;
 /// </summary>
 public class UIRenderer : RendererBase
 {
-    private readonly Scene _scene;
+    private Scene _scene;
     private readonly CameraView _camera;
     private readonly ILogger<UIRenderer> _logger;
 
@@ -49,6 +49,23 @@ public class UIRenderer : RendererBase
         _scene = scene;
         _camera = camera;
         _logger = logger;
+    }
+
+    /// <inheritdoc />
+    public override void SetScene(Scene scene)
+    {
+        if (scene == _scene)
+            return;
+
+        // There is nothing to move before the window is attached.
+        if (_sceneChangedHandler is not null)
+        {
+            _scene.SceneChanged -= _sceneChangedHandler;
+            scene.SceneChanged += _sceneChangedHandler;
+        }
+
+        _scene = scene;
+        _needsRefresh = true;
     }
 
     /// <inheritdoc />

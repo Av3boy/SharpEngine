@@ -61,6 +61,10 @@
   </ItemGroup>
 
   <ItemGroup>
+    <InternalsVisibleTo Include="SharpEngine.Core.Tests" />
+  </ItemGroup>
+
+  <ItemGroup>
     <None Update="_Resources\Shaders\lighting.frag" CopyToOutputDirectory="PreserveNewest" />
     <None Update="_Resources\Shaders\Light\DirectionalLight.glsl" CopyToOutputDirectory="PreserveNewest" />
     <None Update="_Resources\Shaders\Light\PointLight.glsl" CopyToOutputDirectory="PreserveNewest" />

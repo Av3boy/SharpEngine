@@ -71,7 +71,10 @@ public static class WindowServiceCollectionExtensions
         var windowLogger = serviceProvider.GetRequiredService<ILogger<Window>>();
         var renderers = serviceProvider.GetServices<RendererBase>();
 
-        var window = new Window(game.Camera, scene, game.Camera.Settings, windowLogger, renderers);
+        // The game may have been created with another scene. The registered one is shown, so the game has to use it as well.
+        game.SceneManager.Load(scene);
+
+        var window = new Window(game.SceneManager, game.Camera.Settings, game.Camera, windowLogger, renderers);
 
         if (!string.IsNullOrWhiteSpace(name))
             window.Title = name;

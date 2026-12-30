@@ -25,7 +25,7 @@ public class Renderer : RendererBase
     private LightingShader _lightingShader = null!;
 
     private readonly CameraView _camera;
-    private readonly Scene _scene;
+    private Scene _scene;
     private readonly ILogger<Renderer> _logger;
 
     private GL _gl = null!;
@@ -69,6 +69,10 @@ public class Renderer : RendererBase
         _lightingShader = new LightingShader(_gl);
         _lampShader = new LampShader(_gl);
     }
+
+    /// <inheritdoc />
+    public override void SetScene(Scene scene)
+        => _scene = scene;
 
     /// <inheritdoc />
     public override async Task Render()
