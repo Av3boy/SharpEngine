@@ -7,6 +7,7 @@ using SharpEngine.Core.Scenes;
 using System;
 using System.Collections.Generic;
 using System.Linq;
+using System.Reflection;
 using System.Threading;
 using System.Threading.Tasks;
 
@@ -17,7 +18,7 @@ namespace SharpEngine.Core;
 /// </summary>
 public class RendererManager : EngineHandler
 {
-    private readonly RendererBase[] _registeredRenderers;
+    private RendererBase[] _renderers;
 
     private readonly ISettings _settings;
 
@@ -29,7 +30,7 @@ public class RendererManager : EngineHandler
     public RendererManager(ISettings settings, IEnumerable<RendererBase>? renderers = null) : base(null)
     {
         _settings = settings;
-        _registeredRenderers = renderers?.ToArray() ?? [];
+        _renderers = renderers?.ToArray() ?? [];
     }
 
     /// <summary>
@@ -42,7 +43,7 @@ public class RendererManager : EngineHandler
         // Also the Render calls should be properly parallelized and not run in a blocking manner. We should be able to run them in parallel and wait for all of them to finish before returning.
         // This means that the CreateRenderers call most likely also needs to be revised.
 
-        var activeRenderers = _registeredRenderers.Where(renderer => _settings.RendererFlags.HasFlag(renderer.RenderFlag))
+        var activeRenderers = _renderers.Where(renderer => _settings.RendererFlags.HasFlag(renderer.RenderFlag))
             .OrderBy(renderer => renderer.RenderFlag)
             .ToList();
 
@@ -53,26 +54,41 @@ public class RendererManager : EngineHandler
     /// <summary>
     ///     Creates renderers for the specified camera and scene.
     /// </summary>
+    /// <remarks>Does nothing if there already are renderers. The returned renderers are the ones executed by <see cref="Run"/>.</remarks>
     /// <param name="camera">The camera view to use for the renderers.</param>
     /// <param name="scene">The scene to render.</param>
-    /// <returns>An array of created renderers.</returns>
+    /// <returns>The renderers to use.</returns>
     public RendererBase[] CreateRenderers(CameraView camera, Scene scene)
     {
-        // Return the renderers that have been registered
-        if (_registeredRenderers.Length > 0)
-            return _registeredRenderers;
+        if (_renderers.Length > 0)
+            return _renderers;
 
         // When no renderers have been registered, fall back to use all that are discoverable.
         var rendererTypes = AppDomain.CurrentDomain.GetAssemblies()
-            .SelectMany(assembly => assembly.GetTypes())
+            .SelectMany(GetLoadableTypes)
             .Where(type => type.IsSubclassOf(typeof(RendererBase)) && !type.IsAbstract);
 
-        return [.. rendererTypes
+        _renderers = [.. rendererTypes
             .Select(type =>
             {
                 var requiredArguments = new object[] { camera, _settings, scene };
                 return (RendererBase)Activator.CreateInstance(type, requiredArguments)!;
             })];
+
+        return _renderers;
+    }
+
+    private static IEnumerable<Type> GetLoadableTypes(Assembly assembly)
+    {
+        try
+        {
+            return assembly.GetTypes();
+        }
+        catch (ReflectionTypeLoadException ex)
+        {
+            // Libraries can have types that need optional dependencies the game doesn't have.
+            return ex.Types.OfType<Type>();
+        }
     }
 
     /// <inheritdoc />

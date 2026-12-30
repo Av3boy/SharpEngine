@@ -50,19 +50,7 @@ public static class WindowServiceCollectionExtensions
     }
 
     private static void ConfigureWindow(IServiceProvider serviceProvider, Window window)
-    {
-        var game = serviceProvider.GetRequiredService<Game>();
-
-        window.OnLoaded += game.Initialize;
-        window.InputManager.OnHandleMouse += game.HandleMouse;
-        window.InputManager.OnUpdate += game.Update;
-        window.InputManager.OnHandleKeyboard += game.HandleKeyboard;
-        window.InputManager.OnButtonMouseDown += game.HandleMouseDown;
-        window.InputManager.HandleMouseWheel += game.HandleMouseWheel;
-        window.OnAfterRender += game.OnAfterRender;
-
-        game.Window = window;
-    }
+        => window.AttachGame(serviceProvider.GetRequiredService<Game>());
 
     private static Window CreateWindow(IServiceProvider serviceProvider, string? name)
     {

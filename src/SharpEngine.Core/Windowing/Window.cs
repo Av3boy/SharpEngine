@@ -27,6 +27,7 @@ namespace SharpEngine.Core.Windowing;
 public class Window : SilkWindow
 {
     private bool _initialized;
+    private Game? _game;
     private readonly ILogger<Window> _logger;
     
     private IEnumerable<RendererBase> _renderers = [];
@@ -79,11 +80,14 @@ public class Window : SilkWindow
     public GL GetGL() => _gl ?? throw new InvalidOperationException($"No OpenGL context could be found for window '{Title}'.");
 
     /// <summary>
-    ///     Initializes a new instance of <see cref="Window"/>.
+    ///     Initializes a new instance of <see cref="Window"/> that runs a game.
     /// </summary>
-    /// <param name="game">The game instance.</param>
+    /// <param name="game">The game to run. Its scene is rendered from its camera.</param>
     public Window(Game game)
-        : this(game.SceneManager, game.Camera.Settings) { }
+        : this(game.SceneManager, game.Camera.Settings, game.Camera)
+    {
+        AttachGame(game);
+    }
 
     /// <summary>
     ///     Initializes a new instance of <see cref="Window"/>.
@@ -152,6 +156,35 @@ public class Window : SilkWindow
 
         // NOTE: Window initialization is intentionally not performed automatically here.
         // Call InitializeWindow() explicitly when ready to create the underlying native window and load resources.
+    }
+
+    /// <summary>
+    ///     Makes the window execute the callbacks of a game.
+    /// </summary>
+    /// <remarks>Attaching the same game again does nothing.</remarks>
+    /// <param name="game">The game to run in the window.</param>
+    /// <exception cref="InvalidOperationException">Thrown when the window is already running another game.</exception>
+    public void AttachGame(Game game)
+    {
+        ArgumentNullException.ThrowIfNull(game);
+
+        if (_game == game)
+            return;
+
+        if (_game is not null)
+            throw new InvalidOperationException("The window is already running another game.");
+
+        _game = game;
+        game.Window = this;
+
+        OnLoaded += game.Initialize;
+        OnAfterRender += game.OnAfterRender;
+
+        InputManager.OnHandleMouse += game.HandleMouse;
+        InputManager.OnUpdate += game.Update;
+        InputManager.OnHandleKeyboard += game.HandleKeyboard;
+        InputManager.OnButtonMouseDown += game.HandleMouseDown;
+        InputManager.HandleMouseWheel += game.HandleMouseWheel;
     }
 
     /// <inheritdoc />
@@ -226,7 +259,9 @@ public class Window : SilkWindow
         }
         catch (Exception ex)
         {
-            _logger.LogInformation(ex, "Error loading window: {Message}", ex.Message);
+            // Nothing can be shown without the resources, so let the caller of Initialize decide what to do.
+            _logger.LogError(ex, "Error loading window: {Message}", ex.Message);
+            throw;
         }
 
         base.OnLoad();
@@ -251,6 +286,9 @@ public class Window : SilkWindow
     {
         if (!IsInitialized)
             throw new WindowNotInitializedException(this);
+
+        if (!_initialized)
+            return;
 
         try
         {
@@ -326,10 +364,9 @@ public class Window : SilkWindow
     /// <param name="frame">The frame information.</param>
     protected void OnUpdateFrame(Frame frame)
     {
-        while (!_initialized)
-        {
-            // Wait for the window to be initialized.
-        }
+        // Loading has failed if the window is updated before this. Waiting for it here would never end.
+        if (!_initialized)
+            return;
 
         if (Settings.PrintFrameRate)
             _logger.LogInformation("FPS: {FrameRate}", frame.FrameRate);
