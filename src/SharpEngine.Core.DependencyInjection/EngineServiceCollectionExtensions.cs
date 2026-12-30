@@ -1,4 +1,7 @@
 ﻿using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.DependencyInjection.Extensions;
+
+using SharpEngine.Core.Timing;
 
 namespace SharpEngine.Core.DependencyInjection;
 
@@ -10,7 +13,10 @@ public static class EngineServiceCollectionExtensions
     /// <summary>
     ///     Registers SharpEngine and its configuration with the dependency injection container.
     /// </summary>
-    /// <remarks>The engine is registered as a singleton.</remarks>
+    /// <remarks>
+    ///     The engine is registered as a singleton. <br />
+    ///     The <see cref="ITimerService"/> is also registered, so that any handler can use it for recurring work.
+    /// </remarks>
     /// <param name="services">The service collection to add the engine registration to.</param>
     /// <param name="configure">The action that configures engine registrations.</param>
     /// <returns>The same service collection instance.</returns>
@@ -18,6 +24,8 @@ public static class EngineServiceCollectionExtensions
     {
         ArgumentNullException.ThrowIfNull(services);
         ArgumentNullException.ThrowIfNull(configure);
+
+        services.TryAddSingleton<ITimerService, TimerService>();
 
         var builder = new EngineRegistrationBuilder(services);
         configure(builder);
