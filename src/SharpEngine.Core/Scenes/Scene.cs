@@ -1,11 +1,10 @@
-using Microsoft.Extensions.Logging;
-using SharpEngine.Telemetry;
 using SharpEngine.IO;
 
 using System;
 using System.Collections.Generic;
 using SharpEngine.Core.Numerics;
 using System.IO;
+using System.Text.Json;
 using System.Text.Json.Serialization;
 using SharpEngine.Core.Components.Properties;
 
@@ -14,12 +13,13 @@ namespace SharpEngine.Core.Scenes;
 /// <summary>
 ///     Represents a scene in the game.
 /// </summary>
-public class Scene : SaveableFile<Scene>
+public class Scene : SaveableFile<Scene>, IJsonOnDeserialized
 {
-    private static readonly ILogger<Scene> _logger = LoggingExtensions.CreateLogger<Scene>();
-
     /// <summary>The file extension by which saved scenes are associated with.</summary>
     public const string SceneFileExtension = "sharpscene";
+
+    /// <summary>The newest scene file format this version is able to read.</summary>
+    public const int CurrentFormatVersion = 1;
 
     /// <summary>The file used by scenes that haven't been given a save location.</summary>
     private static readonly string DefaultSceneFile = Path.Combine(AppContext.BaseDirectory, $"NewScene.{SceneFileExtension}");
@@ -34,25 +34,28 @@ public class Scene : SaveableFile<Scene>
     ///     Initializes a new instance of <see cref="Scene"/>.
     /// </summary>
     /// <remarks>
-    ///     This does not access the contents of the file. The file is created or overwritten when the scene is saved.
+    ///     This does not access the contents of the file. The file doesn't have to exist. It's created or overwritten when the scene is saved.
     /// </remarks>
     /// <param name="sceneFile">The path to the scene file.</param>
     public Scene(string sceneFile)
     {
-        if (sceneFile != DefaultSceneFile && !File.Exists(sceneFile))
-        {
-            _logger.LogError("Scene file '{SceneFile}' does not exist. Using '{DefaultSceneFile}' instead.", sceneFile, DefaultSceneFile);
-
-            // TODO: Ask the user where the scene file should be saved.
-            // For now, we are just going to use a temporary file path.
-            sceneFile = DefaultSceneFile;
-        }
-
         SetFileFullPath(sceneFile);
 
         // Ensure root and its current subtree know which scene they belong to
         Root.SetSceneRecursive(this);
     }
+
+    /// <summary>
+    ///     Gets or sets the version of the file format. Files without a version use the first one.
+    /// </summary>
+    [JsonPropertyOrder(-2)]
+    public int FormatVersion { get; set; } = CurrentFormatVersion;
+
+    /// <summary>
+    ///     Gets or sets whether this is the scene of the project that opens first.
+    /// </summary>
+    [JsonPropertyOrder(-1)]
+    public bool IsPrimary { get; set; }
 
     /// <summary>
     ///     Gets or sets the root node of the scene.
@@ -88,6 +91,13 @@ public class Scene : SaveableFile<Scene>
     ///     Event fired when scene structure changes (nodes added/removed).
     /// </summary>
     public event Action? SceneChanged;
+
+    /// <inheritdoc />
+    void IJsonOnDeserialized.OnDeserialized()
+    {
+        if (FormatVersion > CurrentFormatVersion)
+            throw new JsonException($"The scene uses file format {FormatVersion}, but this version only supports formats up to {CurrentFormatVersion}. Update SharpEngine to open it.");
+    }
 
     internal void IncrementRevision()
     {

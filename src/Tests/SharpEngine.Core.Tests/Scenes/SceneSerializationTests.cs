@@ -3,6 +3,7 @@ using Xunit;
 using SharpEngine.Core.Numerics;
 using SharpEngine.Core.Scenes;
 using SharpEngine.Core.Components.Properties;
+using SharpEngine.Shared.Projects;
 
 namespace SharpEngine.Core.Tests.Scenes;
 
@@ -47,5 +48,46 @@ public sealed class SceneSerializationTests : IDisposable
         var load = () => Scene.Load(_sceneFile);
 
         load.Should().Throw<System.Text.Json.JsonException>();
+    }
+
+    [Fact]
+    public async Task Load_SceneCreatedByTheSharedService_IsEmptyAndPrimary()
+    {
+        await SceneFile.CreateAsync(_sceneFile, isPrimary: true, TestContext.Current.CancellationToken);
+
+        var loaded = Scene.Load(_sceneFile)!;
+
+        loaded.IsPrimary.Should().BeTrue();
+        loaded.Root.Children.Should().BeEmpty();
+        loaded.GetFileFullPath().Should().Be(_sceneFile);
+    }
+
+    [Fact]
+    public async Task SaveAsync_WritesWhatTheSharedServiceReads()
+    {
+        await new Scene(_sceneFile) { IsPrimary = true }.SaveAsync();
+
+        SceneFile.ReadIsPrimary(_sceneFile).Should().BeTrue();
+        SceneFile.Extension.Should().Be(Scene.SceneFileExtension);
+        SceneFile.CurrentFormatVersion.Should().Be(Scene.CurrentFormatVersion);
+    }
+
+    [Fact]
+    public void Load_WithNewerFormat_Throws()
+    {
+        File.WriteAllText(_sceneFile, """{"FormatVersion":2}""");
+
+        var load = () => Scene.Load(_sceneFile);
+
+        load.Should().Throw<System.Text.Json.JsonException>().WithMessage("*Update SharpEngine*");
+    }
+
+    [Fact]
+    public void Constructor_WithMissingFile_KeepsThePath()
+    {
+        var path = Path.Combine(Path.GetTempPath(), $"{Guid.NewGuid()}.sharpscene");
+
+        new Scene(path).GetFileFullPath().Should().Be(path);
+        File.Exists(path).Should().BeFalse();
     }
 }
