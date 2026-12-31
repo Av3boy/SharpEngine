@@ -74,7 +74,7 @@ public class Minecraft : Game
             _input = new Input(Camera);
             _inventory.Initialize();
 
-            // _terrain.InitializeWorld();
+            _terrain.InitializeWorld();
 
             InitializeUI();
 
